@@ -1541,11 +1541,8 @@ def slugify_group_name(name: str, fallback: str = "group") -> str:
 
 def collect_isa_summary_paths(
     isa_group_cols: List[str],
-    group1_summary_path: str,
-    group2_summary_path: str,
-    group1_name: str,
-    group2_name: str,
     summary_mode: Optional[str] = None,
+    summary_paths=(),
 ) -> Dict[str, str]:
     variant_by_name: Dict[str, Dict[bool, str]] = {}
     for path in sorted(Path(".").glob("*_indicator_species*_summary.tsv")):
@@ -1565,10 +1562,13 @@ def collect_isa_summary_paths(
         if chosen:
             summary_by_name[name] = chosen
 
-    if group1_summary_path:
-        summary_by_name[group1_name] = group1_summary_path
-    if group2_summary_path:
-        summary_by_name[group2_name] = group2_summary_path
+    for name, explicit_path, legacy_path in summary_paths:
+        if explicit_path:
+            if not Path(explicit_path).is_file():
+                die(f"ISA summary for {name} does not exist: {explicit_path}")
+            summary_by_name[name] = explicit_path
+        elif name not in summary_by_name and Path(legacy_path).is_file():
+            summary_by_name[name] = legacy_path
 
     ordered = []
     for name in isa_group_cols:
@@ -2155,11 +2155,11 @@ def main():
         isa_focus_map = {}
     summary_by_group = collect_isa_summary_paths(
         isa_group_cols,
-        group1_summary_path,
-        group2_summary_path,
-        group1_name,
-        group2_name,
         None if args.isa_summary_mode == "auto" else args.isa_summary_mode,
+        (
+            (group1_name, args.group1_summary, group1_summary_path),
+            (group2_name, args.group2_summary, group2_summary_path),
+        ),
     )
     isa_group_cols = [name for name in isa_group_cols if name in summary_by_group]
     if not isa_group_cols:
