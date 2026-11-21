@@ -55,7 +55,7 @@ def load_counts(
     """
     if not path.exists():
         raise FileNotFoundError(f"Counts table not found: {path}")
-    df = pd.read_csv(path, sep="\t", index_col=index_col)
+    df = pd.read_csv(path, sep="\t", index_col=index_col, dtype={index_col: str} if index_col is not None else None)
     # Normalize orientation → rows = samples
     if samples_on.lower() in ("columns", "cols"):
         df = df.T

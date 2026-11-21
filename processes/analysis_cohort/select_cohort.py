@@ -38,7 +38,7 @@ def main():
     args = p.parse_args()
     cfg = json.loads(args.settings.read_text())
     sample_col = cfg['sample_col']
-    meta = pd.read_csv(args.metadata, sep='\t', dtype={sample_col: str})
+    meta = pd.read_csv(args.metadata, sep='\t', dtype={"Participant_ID": str, sample_col: str})
     counts = pd.read_csv(args.counts, sep='\t', index_col=0)
     selected_meta, selected, audit = select_cohort(meta, counts, sample_col, cfg['group_col'], cfg['exclude_groups'])
     args.outdir.mkdir(parents=True, exist_ok=True)
@@ -46,14 +46,14 @@ def main():
     selected.to_csv(args.outdir/'counts.tsv', sep='\t')
     audit.to_csv(args.outdir/'sample_selection.tsv', sep='\t', index=False)
     if args.long:
-        long = pd.read_csv(args.long, sep='\t', dtype={sample_col: str, 'ASV_ID': str})
+        long = pd.read_csv(args.long, sep='\t', dtype={"Participant_ID": str, sample_col: str, 'ASV_ID': str})
         positive_samples = set(selected.columns[selected.sum(axis=0) > 0])
         if not positive_samples.issubset(set(long[sample_col])):
             raise ValueError('Selected samples are missing from the long ASV table')
         long = long.loc[long[sample_col].isin(selected_meta[sample_col]) & long.ASV_ID.isin(selected.index.astype(str))]
         long.to_csv(args.outdir/'asv_metadata.tsv', sep='\t', index=False)
     if args.clr:
-        clr = pd.read_csv(args.clr, sep='\t', index_col=0)
+        clr = pd.read_csv(args.clr, sep='\t', index_col=0, dtype={0: str})
         clr.index = clr.index.astype(str)
         # Preserve the full feature basis of the supplied CLR transformation.
         clr.loc[selected_meta[sample_col]].to_csv(args.outdir/'clr.tsv', sep='\t')

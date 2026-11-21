@@ -19,9 +19,14 @@ dir.create(opt$outdir, recursive = TRUE, showWarnings = FALSE)
 tables_dir <- file.path(opt$outdir, "tables")
 dir.create(tables_dir, recursive = TRUE, showWarnings = FALSE)
 
-asv <- read.delim(opt$`asv-matrix`, row.names = 1, check.names = FALSE)
-env <- read.delim(opt$`measurement-matrix`, row.names = 1, check.names = FALSE)
-meta <- read.delim(opt$metadata, check.names = FALSE)
+read_sample_matrix <- function(path) {
+  columns <- names(read.delim(path, nrows = 0, check.names = FALSE))
+  read.delim(path, row.names = 1, check.names = FALSE,
+             colClasses = c("character", rep(NA_character_, length(columns) - 1L)))
+}
+asv <- read_sample_matrix(opt$`asv-matrix`)
+env <- read_sample_matrix(opt$`measurement-matrix`)
+meta <- read.delim(opt$metadata, colClasses = "character", check.names = FALSE)
 
 common <- intersect(rownames(asv), rownames(env))
 if (length(common) < 3) {

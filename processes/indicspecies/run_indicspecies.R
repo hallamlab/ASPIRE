@@ -186,7 +186,9 @@ make_group_slug <- function(spec) {
 
 # ---------- IO ----------
 message("Reading long format data: ", opt$`data-long`)
-long_df <- read_tsv(opt$`data-long`, show_col_types = FALSE)
+id_cols <- unique(c(opt$`sample-col`, opt$`patient-col`, opt$`block-col`))
+id_types <- setNames(rep("c", length(id_cols)), id_cols)
+long_df <- read_tsv(opt$`data-long`, col_types = id_types, show_col_types = FALSE)
 
 # Extract metadata (unique sample-level records)
 group_specs <- parse_cli_csv(opt$`group-cols`)

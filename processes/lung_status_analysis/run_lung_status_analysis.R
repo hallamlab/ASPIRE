@@ -111,8 +111,8 @@ run_between_contrast <- function(profile_meta, profile_matrix, patient_col, grou
 }
 
 cat("Loading data...\n")
-metadata <- read_tsv(metadata_file, show_col_types = FALSE)
-asv_table <- read_tsv(asv_file, show_col_types = FALSE) %>% column_to_rownames("sample")
+metadata <- read_tsv(metadata_file, col_types = cols(.default = col_character()), show_col_types = FALSE)
+asv_table <- read_tsv(asv_file, col_types = cols(sample = col_character()), show_col_types = FALSE) %>% column_to_rownames("sample")
 required_metadata <- c("sample", "lung_status")
 missing_metadata <- setdiff(required_metadata, colnames(metadata))
 if (length(missing_metadata) > 0) stop(sprintf("Missing metadata columns: %s", paste(missing_metadata, collapse = ", ")))

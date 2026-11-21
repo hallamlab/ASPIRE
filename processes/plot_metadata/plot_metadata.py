@@ -183,8 +183,8 @@ def read_metadata(
     return df
 
 
-def load_biochem_assignments(path: Path) -> pd.DataFrame:
-    return pd.read_csv(path, sep=None, engine='python')
+def load_biochem_assignments(path: Path, sample_col: str) -> pd.DataFrame:
+    return pd.read_csv(path, sep=None, engine='python', dtype={sample_col: str})
 
 
 def _normalize_join_token(value: object) -> str:
@@ -246,7 +246,7 @@ def merge_biochem_assignments(
             raise ValueError(
                 f"Biochem assignments column '{biochem_sample_col}' not found in table; cannot merge to metadata."
             )
-        out[meta_key_col] = out[meta_sample_col].map(_normalize_join_token)
+        out[meta_key_col] = out[meta_sample_col]
 
     bdf = biochem_df.copy()
     if use_composite:
@@ -254,7 +254,7 @@ def merge_biochem_assignments(
     else:
         bdf[biochem_sample_col] = bdf[biochem_sample_col].astype('string').str.strip()
         bdf = bdf[bdf[biochem_sample_col].notna() & (bdf[biochem_sample_col] != '')].copy()
-        bdf[biochem_key_col] = bdf[biochem_sample_col].map(_normalize_join_token)
+        bdf[biochem_key_col] = bdf[biochem_sample_col]
 
     dup_rows = int(bdf.duplicated(subset=[biochem_key_col], keep=False).sum())
     if dup_rows:
@@ -1113,7 +1113,7 @@ def main():
     if subtraction_col not in meta.columns:
         raise ValueError(f"Subtraction column '{subtraction_col}' not found in metadata.")
     if biochem_assignments_path:
-        biochem_df = load_biochem_assignments(biochem_assignments_path)
+        biochem_df = load_biochem_assignments(biochem_assignments_path, args.biochem_sample_col)
         meta = merge_biochem_assignments(
             meta=meta,
             biochem_df=biochem_df,
@@ -1125,7 +1125,7 @@ def main():
             verbose=args.verbose,
         )
     if stratification_timeseries_path:
-        strat_df = load_biochem_assignments(stratification_timeseries_path)
+        strat_df = load_biochem_assignments(stratification_timeseries_path, args.stratification_join_col)
         meta = merge_biochem_assignments(
             meta=meta,
             biochem_df=strat_df,

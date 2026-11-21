@@ -733,7 +733,7 @@ def main() -> None:
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
 
-    long_df = pd.read_csv(args.data_long, sep="\t", low_memory=False)
+    long_df = pd.read_csv(args.data_long, sep="\t", low_memory=False, dtype={args.sample_col: str, "sample": str, "sample_id": str, "sampleID": str, "Sample": str, "Participant_ID": str, args.patient_col: str})
     long_df[args.type_col] = long_df[args.type_col].map(canonicalize_sample_type)
     cancer_res = pd.read_csv(args.cancer_results, sep="\t")
     pair_res = pd.read_csv(args.sampletype_results, sep="\t")

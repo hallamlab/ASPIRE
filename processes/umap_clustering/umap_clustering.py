@@ -95,7 +95,7 @@ def load_and_pivot_data(
         - metadata_df: metadata for each sample
     """
     print(f"[INFO] Reading {input_file}...")
-    df = pd.read_csv(input_file, sep='\t')
+    df = pd.read_csv(input_file, sep='\t', dtype={sample_col: str, "Participant_ID": str})
 
     print(f"[INFO] Loaded {len(df)} rows")
     print(f"[INFO] Columns: {list(df.columns)}")

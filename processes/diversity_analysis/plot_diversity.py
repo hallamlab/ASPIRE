@@ -67,12 +67,12 @@ def ensure_dir(path: Path) -> None:
     path.mkdir(parents=True, exist_ok=True)
 
 
-def read_tsv(path: Path, index_col: Optional[int] = None) -> pd.DataFrame:
+def read_tsv(path: Path, index_col: Optional[int] = None, id_cols=()) -> pd.DataFrame:
     """Read TSV file with error handling."""
     if not path.exists():
         raise FileNotFoundError(f"File not found: {path}")
     try:
-        return pd.read_csv(path, sep='\t', header=0, index_col=index_col)
+        return pd.read_csv(path, sep='\t', header=0, index_col=index_col, dtype={key: str for key in id_cols if key is not None})
     except Exception as e:
         raise ValueError(f"Failed to read {path}: {e}")
 
@@ -82,7 +82,7 @@ def normalize_sample_id_value(value: Any) -> str:
     if pd.isna(value):
         return ""
     text = str(value).strip()
-    if text.endswith(".0"):
+    if isinstance(value, (float, np.floating)) and text.endswith(".0"):
         try:
             num = float(text)
             if np.isfinite(num) and num.is_integer():
@@ -1128,7 +1128,7 @@ def main():
     
     # Read metadata
     try:
-        metadata = read_tsv(args.metadata)
+        metadata = read_tsv(args.metadata, id_cols=(args.sample_col, args.block_col))
         metadata[args.sample_col] = normalize_sample_id_series(metadata[args.sample_col])
     except Exception as e:
         print(f"[ERROR] Failed to read metadata: {e}", file=sys.stderr)
@@ -1158,7 +1158,7 @@ def main():
     alpha_table = None
     if args.alpha_table:
         try:
-            alpha_table = read_tsv(args.alpha_table, index_col=0)
+            alpha_table = read_tsv(args.alpha_table, index_col=0, id_cols=(0,))
             alpha_table.index = pd.Index(
                 [normalize_sample_id_value(v) for v in alpha_table.index],
                 name=alpha_table.index.name
@@ -1172,7 +1172,7 @@ def main():
     if args.distance_bray:
         try:
             distance_matrices['bray'] = normalize_distance_matrix_ids(
-                read_tsv(args.distance_bray, index_col=0)
+                read_tsv(args.distance_bray, index_col=0, id_cols=(0,))
             )
         except Exception as e:
             warnings.warn(f"Could not read Bray matrix: {e}")
@@ -1180,7 +1180,7 @@ def main():
     if args.distance_jaccard:
         try:
             distance_matrices['jaccard'] = normalize_distance_matrix_ids(
-                read_tsv(args.distance_jaccard, index_col=0)
+                read_tsv(args.distance_jaccard, index_col=0, id_cols=(0,))
             )
         except Exception as e:
             warnings.warn(f"Could not read Jaccard matrix: {e}")
@@ -1228,7 +1228,7 @@ def main():
         mito_alpha = None
         if args.mito_alpha:
             try:
-                mito_alpha = read_tsv(args.mito_alpha, index_col=0)
+                mito_alpha = read_tsv(args.mito_alpha, index_col=0, id_cols=(0,))
                 mito_alpha.index = pd.Index(
                     [normalize_sample_id_value(v) for v in mito_alpha.index],
                     name=mito_alpha.index.name
@@ -1240,7 +1240,7 @@ def main():
         if args.mito_bray:
             try:
                 mito_distances['bray'] = normalize_distance_matrix_ids(
-                    read_tsv(args.mito_bray, index_col=0)
+                    read_tsv(args.mito_bray, index_col=0, id_cols=(0,))
                 )
             except Exception as e:
                 warnings.warn(f"Could not read mito Bray matrix: {e}")
@@ -1248,7 +1248,7 @@ def main():
         if args.mito_jaccard:
             try:
                 mito_distances['jaccard'] = normalize_distance_matrix_ids(
-                    read_tsv(args.mito_jaccard, index_col=0)
+                    read_tsv(args.mito_jaccard, index_col=0, id_cols=(0,))
                 )
             except Exception as e:
                 warnings.warn(f"Could not read mito Jaccard matrix: {e}")

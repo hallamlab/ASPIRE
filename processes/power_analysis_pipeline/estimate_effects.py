@@ -77,10 +77,10 @@ def filter_contralateral_long_and_wide(long_df, wide_df, sample_col='sample', ca
 
 # ======================== Data Loading ========================
 
-def load_data(long_path, wide_path):
+def load_data(long_path, wide_path, sample_col="sample", patient_col="Participant_ID"):
     """Load long and wide format ASV data."""
     print(f"Loading long format data from {long_path}")
-    long_df = pd.read_csv(long_path, sep='\t')
+    long_df = pd.read_csv(long_path, sep='\t', dtype={sample_col: str, patient_col: str})
 
     print(f"Loading wide format data from {wide_path}")
     wide_df = pd.read_csv(wide_path, sep='\t')
@@ -493,7 +493,7 @@ def main():
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
 
-    long_df, wide_df = load_data(args.data_long, args.data_wide)
+    long_df, wide_df = load_data(args.data_long, args.data_wide, args.sample_col, args.patient_col)
     sample_col = resolve_sample_col(long_df, args.sample_col)
     long_df[sample_col] = normalize_sample_ids(long_df[sample_col])
     if args.exclude_contralateral_in_cancer:

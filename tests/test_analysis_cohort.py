@@ -23,3 +23,34 @@ def test_skin_is_removed_only_from_selected_copy():
 def test_mismatched_ids_fail():
     with pytest.raises(ValueError, match='match exactly'):
         cohort.select_cohort(pd.DataFrame({'Sample':['x'],'Type_Group':['BAL']}), pd.DataFrame({'y':[1]}), 'Sample','Type_Group',[])
+
+
+def test_numeric_identifiers_survive_cohort_tables(tmp_path, monkeypatch):
+    import json
+    import sys
+
+    ids = ["001", "1", "1.0", "1e3"]
+    meta = pd.DataFrame({"barcode": ids, "Participant_ID": ["01", "1", None, "3"], "site": "lung"})
+    counts = pd.DataFrame([[2, 3, 5, 7]], columns=ids, index=["ASV1"])
+    meta.to_csv(tmp_path / "meta", sep="\t", index=False)
+    counts.to_csv(tmp_path / "counts", sep="\t")
+    counts.T.to_csv(tmp_path / "clr", sep="\t")
+    meta.assign(ASV_ID="ASV1").to_csv(tmp_path / "long", sep="\t", index=False)
+    (tmp_path / "settings").write_text(json.dumps({
+        "sample_col": "barcode", "group_col": "site", "exclude_groups": []
+    }))
+    out = tmp_path / "output"
+    monkeypatch.setattr(sys, "argv", [
+        "select_cohort", "--metadata", str(tmp_path / "meta"), "--counts", str(tmp_path / "counts"),
+        "--long", str(tmp_path / "long"), "--clr", str(tmp_path / "clr"),
+        "--settings", str(tmp_path / "settings"), "--outdir", str(out),
+    ])
+    cohort.main()
+    for name in ("metadata.tsv", "asv_metadata.tsv"):
+        result = pd.read_csv(out / name, sep="\t", dtype=str)
+        assert result.barcode.tolist() == ids
+        assert result.Participant_ID.dropna().tolist() == ["01", "1", "3"]
+        assert pd.isna(result.Participant_ID.iloc[2])
+    matrix = pd.read_csv(out / "clr.tsv", sep="\t", dtype={0: str})
+    assert matrix.iloc[:, 0].tolist() == ids
+    assert matrix.ASV1.tolist() == [2, 3, 5, 7]

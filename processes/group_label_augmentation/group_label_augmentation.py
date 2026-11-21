@@ -144,9 +144,9 @@ def main() -> None:
     parser.add_argument("--audit-output", default="group_label_augmentation_audit.tsv")
     args = parser.parse_args()
 
-    metadata = pd.read_csv(args.metadata, sep="\t")
-    asv_meta = pd.read_csv(args.asv_meta, sep="\t")
-    assignments = pd.read_csv(args.assignments, sep="\t")
+    metadata = pd.read_csv(args.metadata, sep="\t", dtype={args.sample_col: str, "Participant_ID": str})
+    asv_meta = pd.read_csv(args.asv_meta, sep="\t", dtype={args.sample_col: str, "Participant_ID": str})
+    assignments = pd.read_csv(args.assignments, sep="\t", dtype={"sample": str, args.sample_col: str})
     validation = pd.read_csv(args.validation_summary, sep="\t")
     excluded = set(parse_csv(args.exclude_labels))
 

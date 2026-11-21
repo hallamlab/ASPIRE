@@ -406,7 +406,7 @@ def load_selected_metadata(
     sample_types_csv: str,
     sample_id_mode: str,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    asv_meta = pd.read_csv(asv_meta_path, sep="\t")
+    asv_meta = pd.read_csv(asv_meta_path, sep="\t", dtype={metadata_sample_col: str, patient_col: str})
     required = ["ASV_ID", metadata_sample_col, patient_col, case_col, type_col]
     missing = [col for col in required if col not in asv_meta.columns]
     if missing:
@@ -441,7 +441,7 @@ def load_asv_counts(asv_counts_path: str, sample_id_mode: str) -> pd.DataFrame:
 
 
 def load_voc_table(voc_path: str, sample_col: str, sample_id_mode: str, requested_cols: list[str], use_legacy_subset: bool) -> pd.DataFrame:
-    voc_df = pd.read_csv(voc_path, sep="\t")
+    voc_df = pd.read_csv(voc_path, sep="\t", dtype={sample_col: str})
     if sample_col not in voc_df.columns:
         raise ValueError(f"VOC sample column '{sample_col}' not found.")
     voc_df[sample_col] = voc_df[sample_col].map(lambda x: normalize_sample_id(x, sample_id_mode))
@@ -452,7 +452,7 @@ def load_voc_table(voc_path: str, sample_col: str, sample_id_mode: str, requeste
 
 
 def load_voc_metadata(voc_path: str, sample_col: str, sample_id_mode: str) -> pd.DataFrame:
-    voc_df = pd.read_csv(voc_path, sep="\t")
+    voc_df = pd.read_csv(voc_path, sep="\t", dtype={sample_col: str})
     if sample_col not in voc_df.columns:
         raise ValueError(f"VOC sample column '{sample_col}' not found.")
     needed = [sample_col] + [col for col in ["subclass2", "Type"] if col in voc_df.columns]

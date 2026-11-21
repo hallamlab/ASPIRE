@@ -63,22 +63,14 @@ SAMPLE_ID_COL = 'sampleID'
 
 
 # ----------------------------- IO & Prep ------------------------------------
-def _read_table(path: str) -> pd.DataFrame:
-    path = str(path)
-    sep = "\t"
-    if path.endswith(".gz"):
-        return pd.read_csv(path, sep=sep, compression="infer")
-    return pd.read_csv(path, sep=sep)
-
-
 def read_inputs(counts_path, meta_path, sample_id_col, group_col):
-    counts = _read_table(counts_path)
+    counts = pd.read_csv(counts_path, sep="\t", dtype={0: str})
     if counts.shape[1] < 2:
         raise ValueError("Counts table must have ASVs in rows and samples in columns. "
                          "Ensure the first column is an index/ASV ID and the rest are samples.")
     counts = counts.set_index(counts.columns[0])
 
-    meta = _read_table(meta_path)
+    meta = pd.read_csv(meta_path, sep="\t", dtype={sample_id_col: str})
 
     # Validate required columns
     for c in (sample_id_col, group_col):

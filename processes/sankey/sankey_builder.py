@@ -115,7 +115,7 @@ def safe_int(x) -> int:
 # =========================
 def read_metadata(path: Path, samp_col: str, group_col: str,
                   keep_groups: Optional[Sequence[str]]) -> pd.DataFrame:
-    df = pd.read_csv(path, sep='\t', header=0)
+    df = pd.read_csv(path, sep='\t', header=0, dtype={samp_col: str})
     if keep_groups:
         df = df[df[group_col].isin(keep_groups)].copy()
     # Make sure sample ids are strings
@@ -128,7 +128,7 @@ def load_sample_manifest(path: Path) -> Dict[str, str]:
     Build a lookup from FASTQ file path (or basename) to sample ID.
     Manifest columns: sample_id, fastq_r1, fastq_r2 (no header).
     """
-    df = pd.read_csv(path, sep='\t', header=None, names=['sample_id', 'r1', 'r2'])
+    df = pd.read_csv(path, sep='\t', header=None, names=['sample_id', 'r1', 'r2'], dtype={'sample_id': str})
     mapping: Dict[str, str] = {}
     for _, row in df.iterrows():
         sample_id = str(row['sample_id']).strip()

@@ -546,8 +546,8 @@ def main():
     if not formats:
         formats = ["pdf", "png"]
 
-    meta = pd.read_csv(args.metadata, sep="\t", header=0)
-    asv_meta = pd.read_csv(args.asv_meta, sep="\t", header=0)
+    meta = pd.read_csv(args.metadata, sep="\t", header=0, dtype={args.sample_col: str, args.sample_code_col: str, "Participant_ID": str})
+    asv_meta = pd.read_csv(args.asv_meta, sep="\t", header=0, dtype={args.sample_col: str, args.sample_code_col: str, "Participant_ID": str})
     ensure_cols(asv_meta, [args.asv_id_col, args.sample_col, args.sample_code_col, args.group1_col, args.group2_col, args.count_col], "ASV meta table")
     ensure_cols(meta, [args.sample_col], "metadata table")
 

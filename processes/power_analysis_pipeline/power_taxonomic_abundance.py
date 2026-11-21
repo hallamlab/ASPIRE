@@ -402,7 +402,7 @@ def main():
 
     # Load data
     print("Loading data...")
-    long_df = pd.read_csv(args.data_long, sep='\t')
+    long_df = pd.read_csv(args.data_long, sep='\t', dtype={args.sample_col: str, args.patient_col: str, 'sample': str, 'Sample': str, 'sample_id': str, 'sampleID': str})
     sample_col = resolve_sample_col(long_df, args.sample_col)
     if args.exclude_contralateral_in_cancer:
         long_df = filter_contralateral_long_df(long_df, case_col=args.case_col, type_col=args.type_col, contralateral_sample_types=args.contralateral_sample_types)

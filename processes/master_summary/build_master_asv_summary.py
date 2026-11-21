@@ -693,7 +693,7 @@ def main() -> None:
         raise ValueError("Whitelist is empty. Provide at least one downstream table basename.")
 
     info(f"Reading ASV meta: {args.asv_meta}")
-    asv_meta = pd.read_csv(args.asv_meta, sep="\t", header=0, low_memory=False)
+    asv_meta = pd.read_csv(args.asv_meta, sep="\t", header=0, low_memory=False, dtype={"sample": str, "Sample": str, "sample_id": str, "sampleID": str, "Participant_ID": str, "sample_barcode": str})
     if "ASV_ID" not in asv_meta.columns:
         raise ValueError(f"ASV meta missing ASV_ID column: {args.asv_meta}")
     asv_meta["ASV_ID"] = asv_meta["ASV_ID"].map(normalize_asv_id)

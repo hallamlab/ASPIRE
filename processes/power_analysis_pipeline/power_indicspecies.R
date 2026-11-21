@@ -143,7 +143,9 @@ cat("  Wide format:", args$`data-wide`, "\n\n")
 
 # Read long format data to get metadata
 message("Reading long format data: ", args$`data-long`)
-long_df <- read_tsv(args$`data-long`, show_col_types = FALSE)
+id_cols <- unique(c(args$`sample-col`, args$`patient-col`))
+id_types <- setNames(rep("c", length(id_cols)), id_cols)
+long_df <- read_tsv(args$`data-long`, col_types = id_types, show_col_types = FALSE)
 sample_col <- args$`sample-col`
 if (!(sample_col %in% names(long_df)) && identical(sample_col, "sample") && ("lmp_id" %in% names(long_df))) {
   message("Column 'sample' not found; using legacy alias 'lmp_id'.")

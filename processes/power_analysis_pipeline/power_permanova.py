@@ -161,7 +161,7 @@ def main():
     # Load data
     print("Loading data...")
     wide_df = pd.read_csv(args.data_wide, sep='\t', index_col=0)
-    long_df = pd.read_csv(args.data_long, sep='\t')
+    long_df = pd.read_csv(args.data_long, sep='\t', dtype={args.sample_col: str, args.patient_col: str, 'sample': str, 'Sample': str, 'sample_id': str, 'sampleID': str})
     sample_col = resolve_sample_col(long_df, args.sample_col)
 
     # Get metadata

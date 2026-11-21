@@ -119,7 +119,7 @@ def resolve_path(root: Optional[Path], rel_or_abs: str) -> Path:
 
 
 def load_metadata(path: Path, index_col: str, verbose: bool = False) -> pd.DataFrame:
-    df = pd.read_csv(path, sep="\t", header=0)
+    df = pd.read_csv(path, sep="\t", header=0, dtype={col: str for col in (index_col, "Participant_ID", *FALLBACK_SAMPLE_ID_COLS)})
     selected_col = index_col
     if selected_col not in df.columns:
         fallback_col = next((c for c in FALLBACK_SAMPLE_ID_COLS if c in df.columns), None)
@@ -152,7 +152,7 @@ def load_asv_table(path: Path, orientation: str) -> pd.DataFrame:
     -------
     df : DataFrame (samples x features)
     """
-    df = pd.read_csv(path, sep="\t", header=0, index_col=0)
+    df = pd.read_csv(path, sep="\t", header=0, index_col=0, dtype={0: str})
     if orientation == "features_rows":
         df = df.T  # make rows=samples
     elif orientation != "samples_rows":

@@ -161,7 +161,7 @@ def main() -> None:
 
     # Load data
     print(f"Loading data from {args.input}...")
-    df = pd.read_csv(args.input, sep="\t", low_memory=False)
+    df = pd.read_csv(args.input, sep="\t", low_memory=False, dtype={args.sample_col: str, args.patient_col: str})
     if args.sample_col not in df.columns:
         print(f"ERROR: Sample column not found: {args.sample_col}")
         sys.exit(1)

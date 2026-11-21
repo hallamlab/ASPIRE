@@ -520,7 +520,7 @@ def load_asv_table(path: Path, orientation: str = "features_rows") -> pd.DataFra
 
 def load_metadata(path: Path, index_col: str) -> pd.DataFrame:
     """Load metadata and set index."""
-    df = pd.read_csv(path, sep="\t", dtype={index_col: str})
+    df = pd.read_csv(path, sep="\t", dtype={index_col: str, "Participant_ID": str})
     if index_col not in df.columns:
         raise ValueError(f"Index column '{index_col}' not in metadata")
     return df.drop_duplicates(subset=[index_col]).set_index(index_col)

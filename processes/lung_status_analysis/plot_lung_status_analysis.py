@@ -65,7 +65,7 @@ def attach_sample_level_shannon(metadata: pd.DataFrame, asv_table: Path | None) 
     if asv_table is None or not asv_table.exists():
         return out
 
-    asv = pd.read_csv(asv_table, sep="\t", index_col=0)
+    asv = pd.read_csv(asv_table, sep="\t", index_col=0, dtype={0: str})
     shannon = asv.apply(lambda r: shannon_from_counts(r.values), axis=1)
     out["shannon"] = out["sample"].map(shannon.to_dict())
     return out
@@ -447,15 +447,15 @@ def main() -> None:
 
     # Load data
     print("Loading data...")
-    metadata = pd.read_csv(args.metadata, sep="\t")
-    patient_level = pd.read_csv(args.patient_level, sep="\t")
-    dist_mat = pd.read_csv(args.distances, sep="\t", index_col=0)
+    metadata = pd.read_csv(args.metadata, sep="\t", dtype={"sample": str, "Participant_ID": str, "patient_code": str})
+    patient_level = pd.read_csv(args.patient_level, sep="\t", dtype={"sample": str, "Participant_ID": str, "patient_code": str})
+    dist_mat = pd.read_csv(args.distances, sep="\t", index_col=0, dtype={0: str})
     summary = pd.read_csv(args.summary, sep="\t")
     metadata = attach_sample_level_shannon(metadata, args.asv_table)
 
     pairdist_a = pd.DataFrame()
     if args.pairdist_a and args.pairdist_a.exists():
-        pairdist_a = pd.read_csv(args.pairdist_a, sep="\t")
+        pairdist_a = pd.read_csv(args.pairdist_a, sep="\t", dtype={"patient": str, "sample1": str, "sample2": str})
 
     print(f"  {len(metadata)} samples")
     print(f"  {len(patient_level)} patient-level profiles")

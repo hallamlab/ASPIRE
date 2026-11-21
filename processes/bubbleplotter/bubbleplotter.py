@@ -362,7 +362,7 @@ def load_and_process_data(
     """
     # Load data
     print(f"[INFO] Reading {input_file}...")
-    df = pd.read_csv(input_file, sep='\t')
+    df = pd.read_csv(input_file, sep='\t', dtype={sample_col: str, "Participant_ID": str})
     
     # Validate required columns
     required_cols = [asv_col, count_col, depth_col, order_col, family_col, genus_col]

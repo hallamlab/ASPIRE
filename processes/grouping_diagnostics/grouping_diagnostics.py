@@ -59,13 +59,13 @@ def safe_name(value: str) -> str:
     return cleaned.strip("_") or "group"
 
 
-def read_table(path: Path) -> pd.DataFrame:
+def read_table(path: Path, sample_col: str) -> pd.DataFrame:
     sep = "\t" if path.suffix.lower() in {".tsv", ".txt"} else ","
-    return pd.read_csv(path, sep=sep)
+    return pd.read_csv(path, sep=sep, dtype={sample_col: str, "Participant_ID": str})
 
 
 def read_asv_counts(path: Path, sample_col: str, metadata_samples: set[str]) -> pd.DataFrame:
-    table = pd.read_csv(path, sep="\t", index_col=0)
+    table = pd.read_csv(path, sep="\t", index_col=0, dtype={0: str, sample_col: str})
     table.index = table.index.astype(str)
     table.columns = table.columns.astype(str)
     if sample_col in table.columns:
@@ -575,7 +575,7 @@ def main() -> None:
     (outdir / "tables").mkdir(parents=True, exist_ok=True)
     (outdir / "plots").mkdir(parents=True, exist_ok=True)
 
-    metadata = read_table(Path(args.metadata))
+    metadata = read_table(Path(args.metadata), args.sample_col)
     if args.sample_col not in metadata.columns:
         raise SystemExit(f"Metadata sample column not found: {args.sample_col}")
     metadata[args.sample_col] = metadata[args.sample_col].astype(str)

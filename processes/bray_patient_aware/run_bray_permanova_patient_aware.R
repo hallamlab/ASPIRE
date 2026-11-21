@@ -240,7 +240,8 @@ metric_label <- ifelse(args$transform == "rclr", "Euclidean (rCLR)", "Bray-Curti
 cat(sprintf("Distance metric: %s\n\n", metric_label))
 
 cat("Loading data...\n")
-long_df <- read.delim(args$data_long, stringsAsFactors = FALSE, check.names = FALSE)
+id_cols <- unique(c(args$sample_col, args$patient_col))
+long_df <- read.delim(args$data_long, colClasses = setNames(rep("character", length(id_cols)), id_cols), stringsAsFactors = FALSE, check.names = FALSE)
 wide_df <- read.delim(args$data_wide, stringsAsFactors = FALSE, check.names = FALSE)
 
 if ("ASV_ID" %in% colnames(wide_df)) {

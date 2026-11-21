@@ -58,7 +58,7 @@ def main():
     print(f"[INFO] Count table has {len(counts_samples)} sample columns", file=sys.stderr)
 
     # Read metadata
-    meta = pd.read_csv(args.metadata_in, sep="\t", low_memory=False)
+    meta = pd.read_csv(args.metadata_in, sep="\t", low_memory=False, dtype={args.sample_col_in: str})
     print(f"[INFO] Metadata has {len(meta)} rows, columns: {list(meta.columns)[:8]}...",
           file=sys.stderr)
     for required_col in (args.sample_col_in, args.type_col):

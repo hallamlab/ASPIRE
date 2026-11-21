@@ -5270,7 +5270,7 @@ asv_col = "ASV_ID"
 count_col = "count"
 count_alias_col = "corr_count"
 
-meta = pd.read_csv(asv_meta_path, sep='\\t')
+meta = pd.read_csv(asv_meta_path, sep='\\t', dtype={sample_col: str, asv_col: str, 'Participant_ID': str})
 if sample_col not in meta.columns or asv_col not in meta.columns:
     raise ValueError(f"Expected columns '{sample_col}' and '{asv_col}' in {asv_meta_path}")
 

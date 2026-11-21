@@ -41,11 +41,11 @@ def parse_csv(value: str | None) -> list[str]:
     return [x.strip() for x in re.split(r"[,|]", value) if x.strip()]
 
 
-def read_table(path: str | Path, sep: str | None = None) -> pd.DataFrame:
+def read_table(path: str | Path, sep: str | None = None, id_cols=()) -> pd.DataFrame:
     p = Path(path)
     if sep is None:
         sep = "\t" if p.suffix.lower() in {".tsv", ".tab", ".txt"} else ","
-    return pd.read_csv(p, sep=sep, low_memory=False)
+    return pd.read_csv(p, sep=sep, low_memory=False, dtype={col: str for col in id_cols})
 
 
 def normalize_join_token(value: object) -> str:
@@ -75,7 +75,7 @@ def merge_measurements(
 ) -> pd.DataFrame:
     if table is None:
         out = metadata.copy()
-        out["__measurement_key__"] = out[sample_col].map(normalize_join_token)
+        out["__measurement_key__"] = out[sample_col].astype("string").str.strip()
         return out
     if metadata_join_cols or measurement_join_cols:
         if len(metadata_join_cols) != len(measurement_join_cols):
@@ -86,9 +86,9 @@ def merge_measurements(
         if measurement_sample_col not in table.columns:
             raise ValueError(f"Measurement sample column not found: {measurement_sample_col}")
         left = metadata.copy()
-        left["__measurement_key__"] = left[sample_col].map(normalize_join_token)
+        left["__measurement_key__"] = left[sample_col].astype("string").str.strip()
         right = table.copy()
-        right["__measurement_key__"] = right[measurement_sample_col].map(normalize_join_token)
+        right["__measurement_key__"] = right[measurement_sample_col].astype("string").str.strip()
     right = right.drop_duplicates(subset=["__measurement_key__"], keep="first")
     return left.merge(right, on="__measurement_key__", how="left", suffixes=("", "_measurement"))
 
@@ -232,7 +232,7 @@ def plot_ordination(
     asv_path = tables_dir / f"{method}_asv_scores.tsv"
     if not site_path.exists() or not meas_path.exists():
         return
-    site = read_table(site_path, sep="\t")
+    site = read_table(site_path, sep="\t", id_cols=["sample_id"])
     meas = read_table(meas_path, sep="\t")
     asv_scores = read_table(asv_path, sep="\t") if asv_path.exists() else pd.DataFrame()
     site, x_col, y_col = coerce_score_axes(site, {"sample_id"})
@@ -337,10 +337,10 @@ def main() -> None:
     plots_dir.mkdir(parents=True, exist_ok=True)
     ord_dir.mkdir(parents=True, exist_ok=True)
 
-    metadata = read_table(args.metadata, sep="\t")
+    metadata = read_table(args.metadata, sep="\t", id_cols=[args.sample_col])
     if args.sample_col not in metadata.columns:
         raise ValueError(f"Metadata sample column not found: {args.sample_col}")
-    measurement_table = read_table(args.measurement_table) if args.measurement_table else None
+    measurement_table = read_table(args.measurement_table, id_cols=[args.measurement_sample_col]) if args.measurement_table else None
     merged = merge_measurements(
         metadata,
         measurement_table,
