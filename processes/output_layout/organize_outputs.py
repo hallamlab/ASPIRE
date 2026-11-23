@@ -357,8 +357,24 @@ def data_accounting_summary(modules_dir: Path) -> str:
             f'<table><thead><tr><th>Group</th><th>Samples</th></tr></thead><tbody>{rows}</tbody></table></div>'
         )
 
+    decision = modules_dir / "batch_correction" / "tables" / "batch_correction_decision.tsv"
+    rows = read_tsv(decision) if decision.is_file() else []
+    selected = rows[0].get("selected_source") if rows else None
+    matrix_note = {
+        "raw": "The batch-correction decision retained the uncorrected counts for this run.",
+        "corrected": "The batch-correction decision selected corrected counts for this run.",
+    }.get(selected, "")
+    diversity_plots = modules_dir / "diversity" / "plots"
+
     visual_specs = (
         ("Data-loss Sankey", modules_dir / "sankey" / "plots", ("data_loss_sankey_raw.label.html", "data_loss_sankey_raw.label.svg", "data_loss_sankey.label.html", "data_loss_sankey.label.svg"), "*sankey*.html", "All input libraries, explicit control/depth dropouts, and final biological counts after every filter."),
+        ("Microbial Bray–Curtis UMAP", diversity_plots, ("umap_bray_*.svg", "umap_bray_*.png"), None,
+         f"Nearby samples have similar abundance profiles. {matrix_note}".strip()),
+        ("Microbial Jaccard UMAP", diversity_plots, ("umap_jaccard_*.svg", "umap_jaccard_*.png"), None,
+         f"Nearby samples share more of the same ASVs, using presence and absence. {matrix_note}".strip()),
+        ("UMAP before and after batch correction", modules_dir / "batch_correction" / "plots",
+         ("batch_correction_umap_comparison.svg", "batch_correction_umap_comparison.png"), None,
+         "Compare batch separation before correction and after the candidate correction. Each embedding has its own axes."),
         ("Read-depth swarmplot", modules_dir / "metadata_plots" / "plots", ("type_group_swarmplot_micro.svg", "type_group_swarmplot_micro_raw.svg"), "*swarmplot*.svg", "Final read-depth distributions across analyzed groups."),
         ("ASV overlap UpSet", modules_dir / "upset" / "plots", ("final_micro_upset.svg", "final_upset.svg"), "*upset*.svg", "ASV presence and overlap across analyzed groups."),
         ("Collector's curve", modules_dir / "collectors_curve" / "plots", ("collectors_curve_overlay.svg", "collectors_curve_faceted.svg"), "*collector*.svg", "Accumulation of observed ASVs as samples are added, providing a descriptive view of sampling coverage."),
