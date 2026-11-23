@@ -22,6 +22,9 @@ import argparse
 import gc
 import warnings
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from figure_layout import raster_dpi
 
 import matplotlib as mpl
 import matplotlib.colors as mcolors
@@ -453,7 +456,7 @@ def draw_clustermap(
         cbar.solids.set_rasterized(False)
         try:
             for fmt in formats or ["pdf", "png"]:
-                g.fig.savefig(prefix.with_suffix(f".{fmt}"), bbox_inches="tight", dpi=dpi)
+                g.fig.savefig(prefix.with_suffix(f".{fmt}"), bbox_inches="tight", dpi=raster_dpi(g.fig, dpi) if fmt == "png" else dpi)
         finally:
             plt.close(g.fig)
 

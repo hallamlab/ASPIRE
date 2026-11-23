@@ -33,6 +33,8 @@ import tempfile
 import textwrap
 import warnings
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from figure_layout import raster_dpi
 from typing import List, Optional, Tuple, Dict
 
 import numpy as np
@@ -1038,7 +1040,7 @@ def save_png_and_svg(output_path: Path | str, *, bbox_inches: str = 'tight', dpi
     png_path = Path(output_path)
     if png_path.suffix.lower() != '.png':
         png_path = png_path.with_suffix('.png')
-    plt.savefig(png_path, bbox_inches=bbox_inches, dpi=dpi)
+    plt.savefig(png_path, bbox_inches=bbox_inches, dpi=raster_dpi(plt.gcf(), dpi, tight=bbox_inches == "tight"))
     plt.savefig(png_path.with_suffix('.svg'), bbox_inches=bbox_inches)
 
 

@@ -44,6 +44,9 @@ from __future__ import annotations
 import argparse
 import os
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from figure_layout import raster_dpi
 from itertools import combinations
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 import numpy as np
@@ -479,6 +482,7 @@ def savefig_multi(fig: plt.Figure, out_path_base: Path, name: str, formats: Sequ
             out_path_base.with_name(f"{out_path_base.stem}_{name}.{ext}"),
             bbox_inches="tight",
             pad_inches=0.8,
+            dpi=raster_dpi(fig, 600, pad_inches=0.8) if ext == "png" else None,
         )
     plt.close(fig)
 

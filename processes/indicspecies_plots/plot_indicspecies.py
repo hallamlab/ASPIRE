@@ -37,6 +37,9 @@ comma-separated CLI mappings.
 
 import argparse
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from figure_layout import fit_labels
 from typing import Optional
 import warnings
 import re
@@ -824,7 +827,7 @@ def plot_p_vs_stat_no_overlap(
         legend=False, ax=ax,
     )
 
-    # In labeled plots, label every plotted colored point. Gray/background
+    # In labeled plots, annotate colored points where labels fit. Gray/background
     # "not_indicator" points are not labeled.
     if label_col and label_col in dd.columns:
         lbl_df = dd.copy()
@@ -879,6 +882,8 @@ def plot_p_vs_stat_no_overlap(
 
     # Save (SVG + PDF)
     output_file = Path(output_file)
+    if label_col:
+        fit_labels(ax)
     fig.savefig(output_file)
     if output_file.suffix.lower() == ".svg":
         fig.savefig(output_file.with_suffix(".pdf"))

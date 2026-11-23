@@ -5,6 +5,9 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
+import os
+import re
 import hashlib
 import html
 import shutil
@@ -150,6 +153,48 @@ def sha256(path: Path) -> str:
         for block in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def localize_report_assets(output_dir: Path) -> None:
+    """Keep fastp charts and the Nextflow workflow diagram usable offline."""
+    resources = Path(__file__).parent / "report_assets"
+    dest = output_dir / "references" / "report_assets"
+    installed = set()
+
+    def script(report, bundle, license_file):
+        if bundle not in installed:
+            dest.mkdir(parents=True, exist_ok=True)
+            (dest / bundle).write_bytes(gzip.decompress((resources / (bundle + ".gz")).read_bytes()))
+            shutil.copyfile(resources / license_file, dest / license_file)
+            installed.add(bundle)
+        return os.path.relpath(dest / bundle, report.parent)
+
+    fastp_tag = re.compile(
+        r"""<script src=['"]https://opengene[.]org/plotly-1[.]2[.]0[.]min[.]js['"]></script>"""
+        r"""\s*<script[^>]*>\s*window[.]Plotly.*?</script>""",
+        re.DOTALL,
+    )
+    for report in (output_dir / "intermediates" / "fastp").rglob("*.html"):
+        html_text = report.read_text()
+        if fastp_tag.search(html_text):
+            url = script(report, "plotly-1.2.0.min.js", "plotly.LICENSE")
+            report.write_text(fastp_tag.sub(f'<script src="{url}"></script>', html_text, count=1))
+
+    dag = output_dir / "logs" / "nextflow_dag.html"
+    if dag.is_file():
+        source = dag.read_text()
+        tag = re.compile(r"""<script type="module">\s*import mermaid from ['"]https://cdn[.]jsdelivr[.]net/npm/mermaid@11/dist/mermaid[.]esm[.]min[.]mjs['"];""")
+        if tag.search(source):
+            url = script(dag, "mermaid-11.12.0.min.js", "mermaid.LICENSE")
+            dag.write_text(tag.sub(f'<script src="{url}"></script>\n<script>', source, count=1))
+
+    timeline = output_dir / "logs" / "nextflow_timeline.html"
+    if timeline.is_file():
+        source = timeline.read_text()
+        lines = [line for line in source.splitlines(keepends=True)
+                 if not ("document.write" in line and "fonts.googleapis.com/css?family=Lato" in line)]
+        if len(lines) < len(source.splitlines(keepends=True)):
+            timeline.write_text("".join(lines))
 
 
 def write_module_manifest(modules_dir: Path, summary_dir: Path) -> None:
@@ -539,6 +584,7 @@ def organize(output_dir: Path, config_path: Path | None = None) -> None:
     for module_dir in (path for path in modules_dir.iterdir() if path.is_dir()):
         (module_dir / "tables").mkdir(parents=True, exist_ok=True)
         (module_dir / "plots").mkdir(parents=True, exist_ok=True)
+    localize_report_assets(output_dir)
     write_module_manifest(modules_dir, summary_dir)
     write_summary_artifacts(modules_dir, summary_dir)
     write_tree_manifest(

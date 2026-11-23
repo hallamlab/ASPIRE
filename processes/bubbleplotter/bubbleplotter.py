@@ -30,6 +30,8 @@ python asv_taxonomy_bubble_plot.py \
 import argparse
 import sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from figure_layout import raster_dpi
 from typing import Dict, List, Optional, Tuple
 import warnings
 
@@ -772,7 +774,7 @@ def plot_depth_bubble(
     ax.text(0, label_y, 'Genus', transform=ax.get_yaxis_transform(), 
             ha='left', va='top', fontsize=13, fontweight='bold')
     
-    plt.title(f'Bubble Plot of ASV Counts by Taxonomy at Depth {depth_value}', 
+    plt.title(f'Bubble Plot of ASV Counts by Taxonomy for {depth_value}',
               fontsize=18, fontweight='bold', pad=20)
     plt.grid(True, which='both', linestyle='--', linewidth=0.5, alpha=0.3)
     plt.tight_layout()
@@ -782,7 +784,7 @@ def plot_depth_bubble(
     for fmt in formats:
         output_file = output_prefix.parent / f"{output_prefix.stem}_depth_{safe_depth}.{fmt}"
         if fmt == 'png':
-            plt.savefig(output_file, format=fmt, bbox_inches='tight', dpi=dpi)
+            plt.savefig(output_file, format=fmt, bbox_inches='tight', dpi=raster_dpi(plt.gcf(), dpi))
         else:
             plt.savefig(output_file, format=fmt, bbox_inches='tight')
         print(f"[OK] Saved: {output_file}")
@@ -802,7 +804,8 @@ def plot_summary_bubble(
     dpi: int,
     show_legend: bool,
     title: str,
-    group_order: Optional[List[str]] = None
+    group_order: Optional[List[str]] = None,
+    palette: Optional[Dict[str, str]] = None
 ) -> None:
     """
     Create summary bubble plot showing taxonomy vs depth/month.
@@ -863,10 +866,10 @@ def plot_summary_bubble(
             grp_data['ofg_numeric'],
             s=grp_data['transformed_count'] * bubble_scale,
             alpha=0.6,
-            edgecolors='white',
+            edgecolors='#555555' if palette else 'white',
             linewidth=0.5,
             marker='o',
-            color='darkblue'
+            color=(palette or {}).get(grp, 'darkblue')
         )
     
     # Set y-axis - get unique OFG values in the summary data
@@ -916,7 +919,7 @@ def plot_summary_bubble(
         transformed_counts = [np.sqrt(c) for c in raw_counts]
         
         for size, label in zip(transformed_counts, in_labels):
-            handle = ax.scatter([], [], s=size * bubble_scale, color='darkblue', alpha=0.6, label=label)
+            handle = ax.scatter([], [], s=size * bubble_scale, color='gray' if palette else 'darkblue', alpha=0.6, label=label)
             handles.append(handle)
             labels_list.append(label)
         
@@ -945,7 +948,7 @@ def plot_summary_bubble(
     for fmt in formats:
         output_file = output_prefix.parent / f"{output_prefix.stem}_summary_{safe_name}.{fmt}"
         if fmt == 'png':
-            plt.savefig(output_file, format=fmt, bbox_inches='tight', dpi=dpi)
+            plt.savefig(output_file, format=fmt, bbox_inches='tight', dpi=raster_dpi(plt.gcf(), dpi))
         else:
             plt.savefig(output_file, format=fmt, bbox_inches='tight')
         print(f"[OK] Saved: {output_file}")
@@ -987,6 +990,8 @@ def parse_args() -> argparse.Namespace:
                       help="Secondary grouping column")
     cols.add_argument("--group1-order", default="",
                       help="Comma-separated order for primary grouping levels.")
+    cols.add_argument("--group1-palette", default="", help="Comma-separated label=#hex colors")
+    cols.add_argument("--group2-palette", default="", help="Comma-separated label=#hex colors")
     cols.add_argument("--group2-order", default="",
                       help="Comma-separated order for secondary grouping levels.")
     # Backward-compatible aliases
@@ -1151,8 +1156,9 @@ def main():
                 formats=formats,
                 dpi=args.dpi,
                 show_legend=not args.no_legend,
-                title='Summary: Taxonomy × Depth (Averaged ASV Counts)',
-                group_order=group1_order if group1_order else None
+                title=f'Taxonomy by {args.depth_col} (Mean ASV Count)',
+                group_order=group1_order or None,
+                palette=dict(item.split("=", 1) for item in args.group1_palette.split(",") if item),
             )
         
         # Summary by Month
@@ -1195,8 +1201,9 @@ def main():
                 formats=formats,
                 dpi=args.dpi,
                 show_legend=not args.no_legend,
-                title='Summary: Taxonomy × Month (Averaged ASV Counts)',
-                group_order=group2_order if group2_order else None
+                title=f'Taxonomy by {args.month_col} (Mean ASV Count)',
+                group_order=group2_order or None,
+                palette=dict(item.split("=", 1) for item in args.group2_palette.split(",") if item),
             )
         else:
             print(f"[INFO] Skipping Month summary (column '{args.month_col}' not found)")

@@ -32,6 +32,8 @@ import argparse
 import sys
 import warnings
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from figure_layout import raster_dpi
 from typing import Dict, List, Optional, Tuple, Any
 from itertools import combinations
 
@@ -357,7 +359,8 @@ def plot_alpha_boxplot(df: pd.DataFrame, group_col: str, value_col: str,
     plt.tight_layout()
     
     for ext in ('svg', 'pdf', 'png'):
-        fig.savefig(output_path.with_suffix(f'.{ext}'), bbox_inches='tight')
+        fig.savefig(output_path.with_suffix(f'.{ext}'), bbox_inches='tight',
+                        dpi=raster_dpi(fig, 600) if ext == 'png' else None)
     plt.close(fig)
 
 
@@ -398,6 +401,7 @@ def plot_alpha_faceted(df: pd.DataFrame, group_col: str, facet_col: str,
             order=x_levels,
             hue_order=x_levels,
             palette=facet_palette,
+            saturation=1,
             linewidth=1.5,
             legend=False,
             ax=plt.gca(),
@@ -418,7 +422,8 @@ def plot_alpha_faceted(df: pd.DataFrame, group_col: str, facet_col: str,
     g.figure.tight_layout()
     
     for ext in ('svg', 'pdf', 'png'):
-        g.figure.savefig(output_path.with_suffix(f'.{ext}'), bbox_inches='tight')
+        g.figure.savefig(output_path.with_suffix(f'.{ext}'), bbox_inches='tight',
+                        dpi=raster_dpi(g.figure, 600) if ext == 'png' else None)
     plt.close(g.figure)
 
 
@@ -597,7 +602,8 @@ def plot_permanova_heatmap(pairwise_df: pd.DataFrame, output_path: Path,
     plt.tight_layout()
     
     for ext in ('svg', 'pdf', 'png'):
-        fig.savefig(output_path.with_suffix(f'.{ext}'), bbox_inches='tight')
+        fig.savefig(output_path.with_suffix(f'.{ext}'), bbox_inches='tight',
+                        dpi=raster_dpi(fig, 600) if ext == 'png' else None)
     plt.close(fig)
 
 
@@ -700,7 +706,8 @@ def plot_umap_scatter(df: pd.DataFrame, x_col: str, y_col: str,
     
     if output_path:
         for ext in ('svg', 'pdf', 'png'):
-            fig.savefig(output_path.with_suffix(f'.{ext}'), bbox_inches='tight')
+            fig.savefig(output_path.with_suffix(f'.{ext}'), bbox_inches='tight',
+                        dpi=raster_dpi(fig, 600) if ext == 'png' else None)
         plt.close(fig)
 
 

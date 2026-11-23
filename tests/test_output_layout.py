@@ -19,6 +19,22 @@ class OutputLayoutTest(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content)
 
+    def test_offline_fastp_report_preserves_chart_and_is_idempotent(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            name = "intermediates/fastp/sample.html"
+            chart = "<script>Plotly.newPlot('quality', data, layout);</script>"
+            self.write(root, name,
+                       "<script src='https://opengene.org/plotly-1.2.0.min.js'></script>"
+                       "<script>window.Plotly || document.write('fallback')</script>" + chart)
+            MODULE.localize_report_assets(root)
+            output = (root / name).read_text()
+            self.assertIn('../../references/report_assets/plotly-1.2.0.min.js', output)
+            self.assertTrue((root / 'references/report_assets/plotly-1.2.0.min.js').is_file())
+            self.assertTrue(output.endswith(chart))
+            MODULE.localize_report_assets(root)
+            self.assertEqual((root / name).read_text(), output)
+
     def test_atomic_publication_and_routing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

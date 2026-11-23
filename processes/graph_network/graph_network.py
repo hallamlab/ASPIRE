@@ -17,6 +17,8 @@ import os
 import re
 import sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from figure_layout import fit_labels
 from typing import Dict, Iterable, Tuple, Optional, List
 
 import networkx as nx
@@ -175,6 +177,7 @@ def save_figure(figpath: str) -> None:
         ax = plt.gca()
         if not (ax.collections or ax.patches or ax.lines):
             ax.plot([0], [0], alpha=0)  # invisible fallback
+        fit_labels(ax)
         fig.savefig(figpath, bbox_inches='tight', pad_inches=0.6)
         if figpath.endswith(".svg"):
             fig.savefig(figpath.replace(".svg", ".pdf"), bbox_inches='tight', pad_inches=0.6)
@@ -236,6 +239,7 @@ def finalize_network_axes(
     try:
         if not (ax.collections or ax.patches or ax.lines):
             ax.plot([0], [0], alpha=0)
+        fit_labels(ax)
         fig.savefig(out_svg, bbox_inches="tight", pad_inches=0.5, bbox_extra_artists=extra)
         if out_svg.endswith(".svg"):
             fig.savefig(out_svg.replace(".svg", ".pdf"), bbox_inches="tight", pad_inches=0.5, bbox_extra_artists=extra)

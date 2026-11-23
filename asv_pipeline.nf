@@ -1782,6 +1782,8 @@ def parseMetadataAndBasicAnalysisConfig(config, File configRoot, String outputDi
         plotUpsetRawOnly: plotUpsetRawOnly,
         plotUpsetFinalOnly: plotUpsetFinalOnly,
         bubbleplotterEnabled: bubbleplotterEnabled,
+        bubbleplotterGroup1Palette: bubbleplotterConfig.group1_palette ?: '',
+        bubbleplotterGroup2Palette: bubbleplotterConfig.group2_palette ?: '',
         bubbleplotterGroup1Order: bubbleplotterGroup1Order,
         bubbleplotterGroup2Order: bubbleplotterGroup2Order,
         bubbleplotterNoAutoSize: bubbleplotterNoAutoSize,
@@ -4993,6 +4995,8 @@ python "${bubbleplotterScriptPath}" \\
   --count-col "${bubbleplotterCountCol}" \\
   --sample-col "${bubbleplotterSampleCol}" \\
   --group1-col "${bubbleplotterDepthCol}" \\
+  --group1-palette "${bubbleplotterGroup1Palette}" \\
+  --group2-palette "${bubbleplotterGroup2Palette}" \\
   --color-col "${bubbleplotterColorCol}" \\
   --group2-col "${bubbleplotterMonthCol}" \\
 ${bubbleplotterGroup1OrderArg}${bubbleplotterGroup2OrderArg}${noAutoSizeArg}  --formats "${bubbleplotterFormats}" \\
@@ -5668,6 +5672,23 @@ def clean_group_name(raw_name: str) -> str:
         if name.endswith(suffix):
             name = name[: -len(suffix)]
     return name
+
+# Some runs expose a legacy case-only alias of the same summary.
+# Prefer the configured spelling, but keep genuinely different tables.
+configured_names = [preferred_group1, preferred_group2] + list(palette_cfg)
+seen_summaries = {}
+for candidate in sorted(summary_files, key=lambda f: clean_group_name(f.name) not in configured_names):
+    key = (candidate.name.casefold(), candidate.read_bytes())
+    seen_summaries.setdefault(key, candidate)
+summary_files = sorted(seen_summaries.values())
+for summary in summary_files.copy():
+    name = clean_group_name(summary.name)
+    if name.startswith("stratified_"):
+        strata = [f for f in summary_files if clean_group_name(f.name).startswith(name + "_")
+                  and ("_DULEG_" in f.name) == ("_DULEG_" in summary.name)]
+        if len(strata) == 1 and summary.read_bytes() == strata[0].read_bytes():
+            summary_files.remove(summary)
+
 
 def orient_pair(a: Path, b: Path) -> tuple[Path, Path]:
     an = clean_group_name(a.name)

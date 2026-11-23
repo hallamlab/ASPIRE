@@ -25,6 +25,9 @@ from __future__ import annotations
 import argparse
 import os
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from figure_layout import raster_dpi
 import re
 import warnings
 from itertools import combinations, combinations_with_replacement
@@ -525,7 +528,7 @@ def clustermap_shared_percent(
                         frameon=True, fontsize=10)
     
     g.fig.savefig(out_svg, bbox_inches='tight')
-    g.fig.savefig(out_pdf, bbox_inches='tight')
+    g.fig.savefig(out_pdf, bbox_inches='tight', dpi=raster_dpi(g.fig, 600) if Path(out_pdf).suffix.lower() == '.png' else None)
     plt.close(g.fig)
 
 
@@ -703,7 +706,7 @@ def compute_and_save_block(
         plt.xticks(rotation=45)
         plt.tight_layout()
         plt.savefig(out_root / f"type_group_swarmplot_{mode_name}{file_suffix}.svg")
-        plt.savefig(out_root / f"type_group_swarmplot_{mode_name}{file_suffix}.png")
+        plt.savefig(out_root / f"type_group_swarmplot_{mode_name}{file_suffix}.png", dpi=raster_dpi(plt.gcf(), 600, tight=False))
         plt.close()
 
     # Long ASV
