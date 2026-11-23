@@ -708,23 +708,13 @@ def normalize_palette_keys(palette: Dict[str, str]) -> Dict[str, str]:
 
 
 def infer_all_combo_label(labels: Iterable[str]) -> Optional[str]:
-    """
-    Infer the 'all groups' combo label as the one with the largest number of parts.
-    Returns None if no combo labels are present.
-    """
-    norm = [normalize_combo(str(x).strip()) for x in labels if str(x).strip()]
-    norm = [x for x in norm if x and x != "not_indicator"]
-    if not norm:
-        return None
-    scored = []
-    for x in norm:
-        n_parts = len([p for p in x.split("+") if p.strip()])
-        if n_parts > 1:
-            scored.append((n_parts, x))
-    if not scored:
-        return None
-    scored.sort(key=lambda t: (-t[0], t[1]))
-    return scored[0][1]
+    """Return a combination only when it contains every represented category."""
+    labels = [normalize_combo(str(x)) for x in labels if str(x).strip() and str(x) != "not_indicator"]
+    parts = {part for label in labels for part in label.split("+") if part}
+    if len(parts) > 1:
+        return next((label for label in labels if set(label.split("+")) == parts), None)
+    return None
+
 
 
 def build_palette_from_metadata(df: pd.DataFrame, label_col: str, color_col: str, order: Optional[List[str]] = None) -> Dict[str, str]:
@@ -1313,10 +1303,9 @@ def plot_group_isa(
                         fontsize=9, fontweight="bold",
                         ha="center", va="center")
 
-    if legend_order:
-        ordered_labels = canonicalize_group_type_order(legend_order)
-    else:
-        ordered_labels = ordered_present_labels(visible_labels, legend_order)
+    ordered_labels = ordered_present_labels(visible_labels, legend_order)
+    if len(visible_labels) < len(nodes) and not focus_label and not require_mag_pair:
+        ordered_labels.append("not_indicator")
     if focus_label:
         ordered_labels = [
             lbl for lbl in ordered_labels

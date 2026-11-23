@@ -45,3 +45,9 @@ def test_cli_accepts_header_only_isa_results(tmp_path, empty_groups):
         assert result.empty == (group in empty_groups)
         if group not in empty_groups:
             assert (output/f'{name}_ISA_plot.svg').is_file()
+
+
+def test_pair_of_three_sample_types_is_not_the_all_group_combination():
+    levels = ["Left Brush", "Right Brush", "Oral Rinse"]
+    assert m.infer_all_combo_label(levels + ["Left Brush+Oral Rinse"]) is None
+    assert m.infer_all_combo_label(["A", "B", "A+B", "not_indicator"]) == "A+B"

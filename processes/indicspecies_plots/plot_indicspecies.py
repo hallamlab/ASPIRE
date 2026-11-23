@@ -287,20 +287,13 @@ def normalize_combo(label: str) -> str:
 
 
 def infer_all_combo_label(labels: list[str]) -> Optional[str]:
-    """Infer the all-group combo as the label with the most components."""
-    norm = [normalize_combo(str(x).strip()) for x in labels if str(x).strip()]
-    norm = [x for x in norm if x and x != "not_indicator"]
-    if not norm:
-        return None
-    combos = []
-    for x in norm:
-        n_parts = len([p for p in x.split("+") if p.strip()])
-        if n_parts > 1:
-            combos.append((n_parts, x))
-    if not combos:
-        return None
-    combos.sort(key=lambda t: (-t[0], t[1]))
-    return combos[0][1]
+    """Return a combination only when it contains every represented category."""
+    labels = [normalize_combo(str(x)) for x in labels if str(x).strip() and str(x) != "not_indicator"]
+    parts = {part for label in labels for part in label.split("+") if part}
+    if len(parts) > 1:
+        return next((label for label in labels if set(label.split("+")) == parts), None)
+    return None
+
 
 
 def combo_contains_component(label: object, component: object) -> bool:
@@ -873,13 +866,14 @@ def plot_p_vs_stat_no_overlap(
     if show_legend and leg_ax is not None:
         y_cursor = 1.0
         if color_handles:
-            leg1 = leg_ax.legend(handles=color_handles, title=legend_color_title,
+            leg1 = leg_ax.legend(handles=color_handles, title=f"{legend_color_title} (color)" if marker_handles else legend_color_title,
                                  loc="upper left", bbox_to_anchor=(0.0, y_cursor),
                                  frameon=True, fontsize=legend_fontsize, title_fontsize=legend_fontsize)
-            leg_ax.add_artist(leg1)
+            if marker_handles:
+                leg_ax.add_artist(leg1)
             y_cursor -= ((color_h if color_h else 0.0) + legend_vgap_in) / fig_h_in
         if marker_handles:
-            leg_ax.legend(handles=marker_handles, title=legend_marker_title,
+            leg_ax.legend(handles=marker_handles, title=f"{legend_marker_title} (shape)" if color_handles else legend_marker_title,
                           loc="upper left", bbox_to_anchor=(0.0, y_cursor),
                           frameon=True, fontsize=legend_fontsize, title_fontsize=legend_fontsize)
 
@@ -1135,6 +1129,7 @@ def main():
         )
     if not group2_markers:
         group2_markers.update(auto_markers_for_labels(list(group2_palette.keys())))
+    group2_markers.setdefault("not_indicator", "d")
     group2_markers = {normalize_combo(str(k)): v for k, v in group2_markers.items()}
 
     focus_group1_label = normalize_combo(args.focus_group1_label) if args.focus_group1_label else ""
@@ -1142,10 +1137,10 @@ def main():
 
     # Keep the full configured category set in legends, including all mixed groups.
     group1_all_label = infer_all_combo_label(
-        group1_order if group1_order else list(group1_palette.keys()) + [str(v) for v in group1_index_map.values()]
+        group1_order + list(group1_index_map.values())
     )
     group2_all_label = infer_all_combo_label(
-        group2_order if group2_order else list(group2_palette.keys()) + [str(v) for v in group2_index_map.values()]
+        group2_order + list(group2_index_map.values())
     )
     group1_order_plot = [normalize_combo(x) for x in group1_order]
     group2_order_plot = [normalize_combo(x) for x in group2_order]
@@ -1419,7 +1414,7 @@ def main():
             group1_tax_plot["Phylum"].fillna("not_indicator").astype(str),
             "not_indicator"
         )
-        phyla = sorted([p for p in group1_tax_plot["Phylum_plot"].dropna().astype(str).unique().tolist() if p != "not_indicator"])
+        phyla = sorted(tax_df.loc[tax_df.index.isin(combined["ASV_ID"]), "Phylum"].dropna().unique())
         phyl_pal = {p: c for p, c in zip(phyla, sns.color_palette('tab20', len(phyla)).as_hex())}
         phyl_pal["not_indicator"] = "lightgray"
         group1_tax.to_csv(outdir / f"{group1_stub}_ISA_with_taxonomy.tsv", sep="\t", index=False)

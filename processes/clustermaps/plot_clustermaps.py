@@ -399,13 +399,13 @@ def draw_clustermap(
             if col not in observed_colors:
                 continue
             handles = [
-                Patch(facecolor=color, edgecolor="none", label=str(label))
+                Patch(facecolor=color, edgecolor="#555555", linewidth=0.5, label=str(label))
                 for label, color in palette.items()
                 if str(color) in observed_colors[col]
             ]
             if not handles:
                 continue
-            legend = grid.fig.legend(
+            grid.fig.legend(
                 handles=handles,
                 title=col,
                 loc="upper left",
@@ -413,7 +413,6 @@ def draw_clustermap(
                 frameon=False,
                 borderaxespad=0,
             )
-            grid.fig.add_artist(legend)
             y_anchor -= min(0.08 + 0.045 * len(handles), 0.42)
 
     # Raster memory grows with both canvas area and the square of the DPI.
