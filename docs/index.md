@@ -18,8 +18,36 @@ Six stages follow the data from FASTQs to filtered ASVs, prepared tables, commun
 
 installation
 test
-getting-started
 inputs
+getting-started
+```
+
+```{toctree}
+:maxdepth: 1
+:caption: Core workflow and standard filtering
+
+workflow
+primer-trimming
+reads-to-asvs
+decontamination
+analysis-tables
+```
+
+```{toctree}
+:maxdepth: 1
+:caption: Optional analyses
+
+analysis-cohorts
+analyses
+VOC_STATISTICS
+networks-and-genomes
+```
+
+```{toctree}
+:maxdepth: 1
+:caption: Summary and reporting
+
+outputs
 ```
 
 ```{toctree}
@@ -31,25 +59,11 @@ cami-mock
 
 ```{toctree}
 :maxdepth: 1
-:caption: Run and understand analyses
-
-workflow
-primer-trimming
-reads-to-asvs
-decontamination
-analysis-tables
-analyses
-VOC_STATISTICS
-PROCESS_REFERENCE
-outputs
-```
-
-```{toctree}
-:maxdepth: 1
 :caption: Configuration and advanced use
 
 CONFIGURATION
 CONFIG_PARAMETERS
+PROCESS_REFERENCE
 EXPERT_GUIDE
 troubleshooting
 SPARK_FUNCTIONALITY

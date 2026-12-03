@@ -785,6 +785,8 @@ This general measurement-association extension is outside the publication workfl
 | Parameter | Type | Template value | Definition |
 |---|---|---|---|
 | `optional.grouping_diagnostics.enabled` | bool | `false` | Whether this module or nested analysis is scheduled. |
+| `optional.grouping_diagnostics.case_prediction` | bool | `false` | Enable or disable case prediction behavior in the grouping diagnostics module. |
+| `optional.grouping_diagnostics.cluster_case_models` | bool | `false` | Enable or disable cluster case models behavior in the grouping diagnostics module. |
 | `optional.grouping_diagnostics.output_dir` | str | `grouping_diagnostics` | Directory or published subdirectory used for output dir. |
 | `optional.grouping_diagnostics.sample_col` | str | `Sample` | Column containing sample identifiers. |
 | `optional.grouping_diagnostics.group_cols` | list | `["Type_Group"]` | Input-table columns used for group. |

@@ -75,6 +75,75 @@ counts, followed by existing analysis-specific prevalence/variance filters.
 The depth cutoff is not reapplied after contaminant removal. Optional batch
 correction remains a separately configured downstream operation.
 
+## Reference-based screening
+
+`PREPARE_BLAST_DATABASES`, `MITOMASTER` and `MITO_DECONTAM` combine local
+mitochondrial/contaminant BLAST evidence, taxonomy and optional MITOMASTER
+results. `FILTER_ASVS` applies these separately from the TECH/BIO calls,
+with configured abundance, taxonomy-quality and explicit taxon-exclusion rules.
+Configure these under `standard.mito` and `standard.filter_counts`.
+
+Set `standard.mito.run_mitomaster: false` to retain local reference screening
+without an external lookup. Review the separate non-target removal tables and
+`ASV_target.tsv` as well as the contamination audit. Keep parameter experiments
+in separate output directories and record the selected downstream table.
+
+## Combined feature filtering
+
+The main path is `TAXONOMY` → `CONTROL_DECONTAM` → reference/mitochondrial
+screening → `FILTER_ASVS` → `PLOT_METADATA`. `GENERAL_STATS` is a parallel QC
+branch.
+
+`FILTER_ASVS` applies the
+`core.table_filter` abundance/nonzero rules first, followed by
+`standard.filter_counts` group-size, non-target, microbial abundance and taxonomy
+rules, then a final nonzero check. The two abundance thresholds have different
+count denominators and remain independently configurable. Group sizes count
+only samples still in the input count table. No depth threshold is reapplied
+when control decontamination has already selected the biological cohort.
+
+`ASV_filtered.tsv` and `ASVs_filtered.fasta.gz` retain the initial checkpoint.
+The existing `.decon.tsv`, `.micro.tsv` and `.mito.tsv` outputs remain available.
+`ASV_target.tsv` and `ASVs_target.fasta.gz` contain the final matching ASVs;
+genome linkage now uses this final FASTA. `filter_audit.tsv` records sample/ASV/read
+counts and `filter_removed_asvs.tsv` records the removal checkpoint.
+`PLOT_METADATA` always receives the fully filtered microbial table.
+
+## Relative-abundance threshold in the mock
+
+The general and mock templates set `standard.filter_counts.min_relative_abundance_pct: 0.1`, meaning
+**0.1%**, or a fraction of 0.001. This is independent of the TECH/BIO prevalence
+score thresholds, which also default to 0.1 but are not percentages.
+
+Relative abundance is calculated separately in each retained biological sample
+using its microbial counts after control-ASV and reference-based removals, before
+taxonomy-quality filtering. An ASV passes if it reaches **at least 0.1% in any one
+biological sample**. Passing ASVs retain their original counts in every remaining
+sample; individual low-abundance cells are not zeroed. Skin BIO controls, TECH
+blanks and positive controls are absent from this calculation.
+
+The initial `core.table_filter.min_relative_abundance_pct` setting is a per-sample
+percentage; both templates set it to zero and apply the 0.1% gate in the final
+filter. Choose the threshold in the YAML used for the run.
+
+## Biological sample prevalence
+
+Both templates set `standard.filter_counts.min_prevalence_fraction: 0.05`.
+`FILTER_ASVS` retains ASVs with a nonzero count in at least 5% of the biological
+samples remaining after group-size filtering. With 50 samples, this requires
+at least three nonzero observations. Zero-depth columns created by earlier
+feature removal remain in that denominator because sample inclusion was decided
+upstream. Presence means any positive count, independently of the 0.1% RA gate.
+
+Both gates are calculated from the same microbial input table after reference
+removal and before taxonomy-quality filtering. `ASV_target.feature_qc.tsv`
+records each ASV's biological sample denominator, nonzero sample count, prevalence,
+maximum per-sample RA, configured thresholds, gate results and final retention.
+The retained ASVs and original counts then feed metadata and downstream analyses.
+A positive biological prevalence threshold requires control decontamination to be
+enabled; the general template enables decontamination and the 5% gate together.
+If you disable decontamination, set this gate to zero as required by the pipeline.
+
 ## Audit and QC outputs
 
 Published under `modules/contamination_filtering/` using the existing output
@@ -147,72 +216,3 @@ Parameter aliases preserve existing run values without changing units:
 The old network keys additionally accept their historical percentage shorthand
 (e.g. `min_prevalence: 5`); migration converts it to fraction 0.05. New `_fraction`
 keys accept only 0–1. Do not define both the previous and current key.
-
-## Reference-based screening
-
-`PREPARE_BLAST_DATABASES`, `MITOMASTER` and `MITO_DECONTAM` combine local
-mitochondrial/contaminant BLAST evidence, taxonomy and optional MITOMASTER
-results. `FILTER_ASVS` applies these separately from the TECH/BIO calls,
-with configured abundance, taxonomy-quality and explicit taxon-exclusion rules.
-Configure these under `standard.mito` and `standard.filter_counts`.
-
-Set `standard.mito.run_mitomaster: false` to retain local reference screening
-without an external lookup. Review the separate non-target removal tables and
-`ASV_target.tsv` as well as the contamination audit. Keep parameter experiments
-in separate output directories and record the selected downstream table.
-
-## Combined feature filtering
-
-The main path is `TAXONOMY` → `CONTROL_DECONTAM` → reference/mitochondrial
-screening → `FILTER_ASVS` → `PLOT_METADATA`. `GENERAL_STATS` is a parallel QC
-branch.
-
-`FILTER_ASVS` applies the
-`core.table_filter` abundance/nonzero rules first, followed by
-`standard.filter_counts` group-size, non-target, microbial abundance and taxonomy
-rules, then a final nonzero check. The two abundance thresholds have different
-count denominators and remain independently configurable. Group sizes count
-only samples still in the input count table. No depth threshold is reapplied
-when control decontamination has already selected the biological cohort.
-
-`ASV_filtered.tsv` and `ASVs_filtered.fasta.gz` retain the initial checkpoint.
-The existing `.decon.tsv`, `.micro.tsv` and `.mito.tsv` outputs remain available.
-`ASV_target.tsv` and `ASVs_target.fasta.gz` contain the final matching ASVs;
-genome linkage now uses this final FASTA. `filter_audit.tsv` records sample/ASV/read
-counts and `filter_removed_asvs.tsv` records the removal checkpoint.
-`PLOT_METADATA` always receives the fully filtered microbial table.
-
-## Relative-abundance threshold in the mock
-
-The general and mock templates set `standard.filter_counts.min_relative_abundance_pct: 0.1`, meaning
-**0.1%**, or a fraction of 0.001. This is independent of the TECH/BIO prevalence
-score thresholds, which also default to 0.1 but are not percentages.
-
-Relative abundance is calculated separately in each retained biological sample
-using its microbial counts after control-ASV and reference-based removals, before
-taxonomy-quality filtering. An ASV passes if it reaches **at least 0.1% in any one
-biological sample**. Passing ASVs retain their original counts in every remaining
-sample; individual low-abundance cells are not zeroed. Skin BIO controls, TECH
-blanks and positive controls are absent from this calculation.
-
-The initial `core.table_filter.min_relative_abundance_pct` setting is a per-sample
-percentage; both templates set it to zero and apply the 0.1% gate in the final
-filter. Choose the threshold in the YAML used for the run.
-
-## Biological sample prevalence
-
-Both templates set `standard.filter_counts.min_prevalence_fraction: 0.05`.
-`FILTER_ASVS` retains ASVs with a nonzero count in at least 5% of the biological
-samples remaining after group-size filtering. With 50 samples, this requires
-at least three nonzero observations. Zero-depth columns created by earlier
-feature removal remain in that denominator because sample inclusion was decided
-upstream. Presence means any positive count, independently of the 0.1% RA gate.
-
-Both gates are calculated from the same microbial input table after reference
-removal and before taxonomy-quality filtering. `ASV_target.feature_qc.tsv`
-records each ASV's biological sample denominator, nonzero sample count, prevalence,
-maximum per-sample RA, configured thresholds, gate results and final retention.
-The retained ASVs and original counts then feed metadata and downstream analyses.
-A positive biological prevalence threshold requires control decontamination to be
-enabled; the general template enables decontamination and the 5% gate together.
-If you disable decontamination, set this gate to zero as required by the pipeline.

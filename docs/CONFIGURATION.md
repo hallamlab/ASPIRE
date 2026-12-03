@@ -159,6 +159,10 @@ discovery and sample-ID normalization. Prefer an explicit manifest when names
 do not follow a consistent convention. Confirm the normalized
 `summary/tables/run_manifest.tsv` before interpreting results.
 
+## Optional primer removal
+
+Enable [Cutadapt primer trimming](primer-trimming.md) to detect and remove paired primers before fastp. Set all four fixed fastp clipping values to zero when enabling this module. The primer audit records retained and discarded pairs, and a cohort check requires a single amplicon family before ASV construction.
+
 ## Read Processing and ASV Generation
 
 | Section | Important fields | Effect |
@@ -192,6 +196,25 @@ exact historical classification must be reproduced.
 
 ## Non-Target and Host Filtering
 
+### `core.control_decontam`
+
+This module now runs two independent cohort-level decontam prevalence tests,
+TECH and BIO, after taxonomy and before biological feature filtering.
+See the [migration notes](decontamination.md#migration-and-historical-reproduction)
+for older configuration files.
+
+- `metadata`, `metadata_sample_col`, `class_col`: source metadata and identifiers.
+- `biological_labels`, `technical_labels`, `bio_control_labels`, `positive_labels`:
+  explicit values in the class column, never sample IDs.
+- `min_biological_reads`: biological-only post-QC inclusion cutoff (default 5000);
+  low-depth controls are intentionally exempt.
+- `technical_enabled`, `bio_control_enabled`: independent arm switches.
+- `technical_score_threshold`, `bio_control_score_threshold`: independent prevalence thresholds.
+
+The union of the two calls removes ASVs from QC-passing biological samples.
+Retained counts pass unchanged into feature filtering, with biological depth inclusion already complete. Read [decontamination](decontamination.md) for migration,
+class validation, pairing preservation, QC artifacts and score interpretation.
+
 ### `standard.mito`
 
 - `enabled`: run mitochondrial/contaminant evidence generation.
@@ -205,6 +228,17 @@ exact historical classification must be reproduced.
   and are rebuilt into run-specific databases.
 - `steps`, `host_first_step`, `mitochondria_substring`: evidence labels and
   reporting order.
+
+#### MITOMASTER API availability
+
+`standard.mito.run_mitomaster: true` enables external queries. Requests use
+`mitomaster_timeout` seconds and `mitomaster_retries` retries with exponential
+backoff. With `mitomaster_failure_policy: continue`, exhausted connection/HTTP
+failures or invalid responses are audited and local mitochondrial/contaminant
+BLAST plus taxonomic screening continue. Successful API responses are retained.
+`mitomaster_output.status.json` distinguishes complete, partial and unavailable
+API evidence; `mitomaster_output.failures.tsv` lists failed chunks. With `fail`
+(the template default), an incomplete API screen stops the process.
 
 ### `standard.filter_counts`
 
@@ -228,25 +262,6 @@ The feature QC audit records `taxonomy_assigned` alongside `retained_final`.
 
 The final downstream microbial table is `ASV_target.tsv`. The `.micro.tsv` and
 `.decon.tsv` files are audit intermediates, not authoritative replacements.
-
-### `core.control_decontam`
-
-This module now runs two independent cohort-level decontam prevalence tests,
-TECH and BIO, after taxonomy and before biological feature filtering.
-See the [migration notes](decontamination.md#migration-and-historical-reproduction)
-for older configuration files.
-
-- `metadata`, `metadata_sample_col`, `class_col`: source metadata and identifiers.
-- `biological_labels`, `technical_labels`, `bio_control_labels`, `positive_labels`:
-  explicit values in the class column, never sample IDs.
-- `min_biological_reads`: biological-only post-QC inclusion cutoff (default 5000);
-  low-depth controls are intentionally exempt.
-- `technical_enabled`, `bio_control_enabled`: independent arm switches.
-- `technical_score_threshold`, `bio_control_score_threshold`: independent prevalence thresholds.
-
-The union of the two calls removes ASVs from QC-passing biological samples.
-Retained counts pass unchanged into feature filtering, with biological depth inclusion already complete. Read [decontamination](decontamination.md) for migration,
-class validation, pairing preservation, QC artifacts and score interpretation.
 
 ## Metadata, QC and Visualization
 
@@ -282,6 +297,34 @@ table used by downstream analyses and should be justified in the study design.
 `group_cols` defines the strata, `vote_threshold` controls consensus, and the
 `iso_*`, `svm_*`, and `hdbscan_*` fields tune individual detectors. Outlier
 results are diagnostic unless a separately documented process removes samples.
+
+## Retaining descriptive sample groups
+
+Use `optional.analysis_cohort.exclude_groups` for biological study groups that
+belong in QC, metadata plots and diversity but not the other downstream analyses:
+
+```yaml
+optional:
+  analysis_cohort:
+    sample_col: Sample
+    group_col: Type_Group
+    exclude_groups: [Skin Brush]
+  voc_correlation:
+    isa_all_type_groups: [Oral Rinse, BAL, Bronchial Brush]
+    isa_exclude_nondistinct: true
+```
+
+The VOC rule excludes memberships spanning every listed airway group from all
+ISA-specific outputs. ISA membership is read from explicit `s.<group>` columns;
+configured palette colours follow those memberships. Cohort selection does not
+alter the biological sample classification, depth QC or upstream feature-filter
+denominators. Diversity retains the complete final biological cohort.
+
+The report embeds the raw, all-library Sankey. Explicit TECH, BIO, positive-control
+and depth-failure bands show where libraries leave the analysis cohort. Removed
+bands occupy the lower lane; retained bands and the final type split keep their
+order. HTML and SVG share the same geometry, with constrained vertical dragging
+and a reset button in HTML.
 
 ## Ecological and Association Analyses
 
@@ -498,46 +541,3 @@ be recorded with the run configuration and Git commit.
 7. Disable branches lacking required columns or inputs.
 8. Record the Git commit and preserve the resolved YAML, manifest, report,
    checksums and logs.
-
-## Optional primer removal
-
-Enable [Cutadapt primer trimming](primer-trimming.md) to detect and remove paired primers before fastp. Set all four fixed fastp clipping values to zero when enabling this module. The primer audit records retained and discarded pairs, and a cohort check requires a single amplicon family before ASV construction.
-
-## Retaining descriptive sample groups
-
-Use `optional.analysis_cohort.exclude_groups` for biological study groups that
-belong in QC, metadata plots and diversity but not the other downstream analyses:
-
-```yaml
-optional:
-  analysis_cohort:
-    sample_col: Sample
-    group_col: Type_Group
-    exclude_groups: [Skin Brush]
-  voc_correlation:
-    isa_all_type_groups: [Oral Rinse, BAL, Bronchial Brush]
-    isa_exclude_nondistinct: true
-```
-
-The VOC rule excludes memberships spanning every listed airway group from all
-ISA-specific outputs. ISA membership is read from explicit `s.<group>` columns;
-configured palette colours follow those memberships. Cohort selection does not
-alter the biological sample classification, depth QC or upstream feature-filter
-denominators. Diversity retains the complete final biological cohort.
-
-The report embeds the raw, all-library Sankey. Explicit TECH, BIO, positive-control
-and depth-failure bands show where libraries leave the analysis cohort. Removed
-bands occupy the lower lane; retained bands and the final type split keep their
-order. HTML and SVG share the same geometry, with constrained vertical dragging
-and a reset button in HTML.
-
-## MITOMASTER API availability
-
-`standard.mito.run_mitomaster: true` enables external queries. Requests use
-`mitomaster_timeout` seconds and `mitomaster_retries` retries with exponential
-backoff. With `mitomaster_failure_policy: continue`, exhausted connection/HTTP
-failures or invalid responses are audited and local mitochondrial/contaminant
-BLAST plus taxonomic screening continue. Successful API responses are retained.
-`mitomaster_output.status.json` distinguishes complete, partial and unavailable
-API evidence; `mitomaster_output.failures.tsv` lists failed chunks. With `fail`
-(the template default), an incomplete API screen stops the process.

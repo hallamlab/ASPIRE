@@ -5,18 +5,46 @@ ISA membership and sample-level displays. Patient inference is enabled by defaul
 when VOC analysis is enabled. It does not change upstream ASVs or any non-VOC
 analysis. Output files are published under `modules/voc_correlation/`.
 
-## Interpretation
+## Configuration and outputs
 
-- Existing `asv_voc_*` and `isa_*asv_voc_*` outputs use sample-level raw-count
-  Spearman correlations. Their historical p/q values ignore repeated patients;
-  treat these outputs as exploratory, not evidence of independent associations.
-- New `patient_*asv_voc_*` outputs test **between-patient** relationships. They
-  do not estimate within-patient effects or adjust for cancer, batch, environment,
-  detection limits or other confounders. ISA-based selection uses the same study
-  and does not turn these analyses into independent validation.
-- Neither normalization estimates absolute bacterial abundance. An effect-size
-  display cutoff such as `isa_min_abs_rho: 0.35` is not a significance threshold.
-  ISA significance and ASV–VOC significance are separate questions.
+All options are under `optional.voc_correlation` in the complete template:
+`patient_inference`, `patient_permutations`, `patient_seed`,
+`patient_min_patients`, `patient_min_nonzero`, `clr_pseudocount`.
+The mock template uses 999 permutations for demonstration; the full template and
+SPARK-compatible local configuration use 9999. These settings never change SPARK
+upstream analyses. `patient_inference: false` disables additional ASV inference,
+but cancer–control tests still use the corrected permutation method.
+
+## VOC Correlation
+
+`VOC_CORRELATION` links filtered ASV abundances to measurements of Volatile Organic Compounds (VOCs). It requires `optional.voc_correlation.enabled: true`, a metadata table, the final filtered ASV counts, and `optional.voc_correlation.voc_table`.
+
+Direction filtering is controlled by:
+
+```yaml
+optional:
+  voc_correlation:
+    enabled: true
+    correlation_direction: positive  # positive, negative, or both
+```
+
+This setting applies to ASV-VOC correlation tables and ASV-VOC correlation heatmaps. For example, `positive` keeps only positive ASV-VOC correlations in the reported long table and correlation clustermap, allowing statements such as "VOC abundance was positively correlated with ASV X." Multiple-testing q-values are computed across the tested ASV-VOC pairs before direction filtering.
+
+ASV–VOC correlation clustermaps put **VOCs on the y-axis and ASVs on the
+x-axis**, with a landscape layout and clustering on both axes. ASV indicator
+colors follow the columns. A singleton axis is displayed without a dendrogram.
+The exported correlation matrices retain ASV rows and VOC columns for tabular use.
+
+VOC abundance plots are different from correlation plots:
+
+- `asv_voc_clustermap*` shows ASV-VOC correlation values and respects `correlation_direction`.
+- `sample_voc_clustermap*` shows per-sample VOC abundance z-scores, not correlations. Blue indicates lower-than-average VOC abundance for that VOC, white is near the VOC mean, and orange indicates higher-than-average abundance.
+- `patient_case_voc_barplots*` displays per-VOC patient z-scores so VOCs are visually comparable on one axis; statistical tests are still run on original patient-level VOC values.
+
+
+## Non-distinct indicator memberships
+
+Set `optional.voc_correlation.isa_exclude_nondistinct: true` to omit indicators whose membership contains every group in `isa_all_type_groups` from all ISA-specific VOC outputs. Additional group membership does not make such an indicator distinct. `isa_annotations_excluded_nondistinct.tsv` records these exclusions. This is broader than `isa_exclude_all_types_from_focus`, which controls focused displays. General ASV–VOC correlation outputs remain available.
 
 ## Patient inference
 
@@ -68,15 +96,18 @@ shape assumptions hold. Median differences are descriptive effect summaries.
 Bars show mean ± SD of patient-level z-scores; tests use unstandardized patient
 means on the supplied VOC scale. Unknown cases are excluded from case comparisons.
 
-## Configuration and outputs
+## Interpretation
 
-All options are under `optional.voc_correlation` in the complete template:
-`patient_inference`, `patient_permutations`, `patient_seed`,
-`patient_min_patients`, `patient_min_nonzero`, `clr_pseudocount`.
-The mock template uses 999 permutations for demonstration; the full template and
-SPARK-compatible local configuration use 9999. These settings never change SPARK
-upstream analyses. `patient_inference: false` disables additional ASV inference,
-but cancer–control tests still use the corrected permutation method.
+- Existing `asv_voc_*` and `isa_*asv_voc_*` outputs use sample-level raw-count
+  Spearman correlations. Their historical p/q values ignore repeated patients;
+  treat these outputs as exploratory, not evidence of independent associations.
+- New `patient_*asv_voc_*` outputs test **between-patient** relationships. They
+  do not estimate within-patient effects or adjust for cancer, batch, environment,
+  detection limits or other confounders. ISA-based selection uses the same study
+  and does not turn these analyses into independent validation.
+- Neither normalization estimates absolute bacterial abundance. An effect-size
+  display cutoff such as `isa_min_abs_rho: 0.35` is not a significance threshold.
+  ISA significance and ASV–VOC significance are separate questions.
 
 ## Published files and figures
 
@@ -117,7 +148,3 @@ Patient-level association outputs:
   any case barplot is descriptive and has no inferential annotation.
 
 See [the complete parameter catalogue](CONFIG_PARAMETERS.md) for defaults.
-
-## Non-distinct indicator memberships
-
-Set `optional.voc_correlation.isa_exclude_nondistinct: true` to omit indicators whose membership contains every group in `isa_all_type_groups` from all ISA-specific VOC outputs. Additional group membership does not make such an indicator distinct. `isa_annotations_excluded_nondistinct.tsv` records these exclusions. This is broader than `isa_exclude_all_types_from_focus`, which controls focused displays. General ASV–VOC correlation outputs remain available.

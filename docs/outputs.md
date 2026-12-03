@@ -1,23 +1,10 @@
-# Outputs and run review
+# Summary and reporting
 
 Open `<output_dir>/summary/report/ASPIRE_run_report.html` first. Check sample and read accounting, then inspect module tables and plots. The report is a navigation and provenance record; interpretation still requires the study design and module-specific statistics.
 
-## View reports on a remote server
+## Read accounting and master summary
 
-Serve the whole output tree so report links can reach module files and logs. On the remote server, replace the output path:
-
-```bash
-python3 -m http.server 8765 --bind 127.0.0.1 --directory /absolute/path/to/aspire_output
-```
-
-On your local computer, replace the login name and hostname:
-
-```bash
-ssh -N -L 8765:127.0.0.1:8765 USER@SERVER
-```
-
-Open `http://localhost:8765/summary/report/ASPIRE_run_report.html`. Keep both commands running while browsing, and press Ctrl-C to stop them. The server is bound to the remote loopback interface.
-
+`optional.sankey` uses the read-stage and filter audits to show where reads and libraries were removed. It can run once those inputs exist. `optional.master_summary` combines the configured ASV annotations and analytical results. After a successful Nextflow run, the launcher publishes the module files and generates the HTML report.
 
 ## Output Structure
 
@@ -72,3 +59,19 @@ The report embeds the raw, all-library Sankey, including technical and biologica
 `modules/analysis_cohort/tables/` contains sample-selection tables and summary JSON for selected analyses. Diversity retains the full biological cohort, including groups excluded from other analyses. Compare these audits with the metadata tables when checking denominators.
 
 MITOMASTER publishes `.status.json` and `.failures.tsv` records for API requests. A partial or unavailable API result must be interpreted with those records and the local BLAST results. Outlier tables likewise distinguish unavailable detectors from valid inlier or outlier calls.
+
+## View reports on a remote server
+
+Serve the whole output tree so report links can reach module files and logs. On the remote server, replace the output path:
+
+```bash
+python3 -m http.server 8765 --bind 127.0.0.1 --directory /absolute/path/to/aspire_output
+```
+
+On your local computer, replace the login name and hostname:
+
+```bash
+ssh -N -L 8765:127.0.0.1:8765 USER@SERVER
+```
+
+Open `http://localhost:8765/summary/report/ASPIRE_run_report.html`. Keep both commands running while browsing, and press Ctrl-C to stop them. The server is bound to the remote loopback interface.

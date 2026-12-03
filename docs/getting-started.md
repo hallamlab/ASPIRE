@@ -22,6 +22,10 @@ At minimum, review:
 - any `/abs/path/...` placeholder
 - enabled optional branches that require metadata, reference databases, VOC tables, or genome/MAG inputs
 
+## Optional primer removal
+
+Enable [Cutadapt primer trimming](primer-trimming.md) to detect and remove paired primers before fastp. Set all four fixed fastp clipping values to zero when enabling this module. The primer audit records retained and discarded pairs, and a cohort check requires a single amplicon family before ASV construction.
+
 ## Configure controls and biological inclusion
 
 The template enables `core.control_decontam.enabled`. Provide the study’s
@@ -36,7 +40,7 @@ least one biological sample; the general template uses the same cutoff and
 requires 5% nonzero prevalence in biological samples. Set
 `standard.filter_counts.min_relative_abundance_pct` explicitly for your study.
 
-Run the pipeline:
+## Launch and review the run
 
 ```bash
 ./run_asv_pipeline.sh my_run.yml
@@ -78,7 +82,3 @@ status and resource use, execution timing, the workflow DAG, trace data,
 software/runtime records, and controller or per-task logs under
 `<output_dir>/logs/`. Machine-readable inventories, exact paths, and checksums
 are stored under `<output_dir>/summary/tables/`.
-
-## Optional primer removal
-
-Enable [Cutadapt primer trimming](primer-trimming.md) to detect and remove paired primers before fastp. Set all four fixed fastp clipping values to zero when enabling this module. The primer audit records retained and discarded pairs, and a cohort check requires a single amplicon family before ASV construction.

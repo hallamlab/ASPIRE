@@ -43,6 +43,7 @@ distinguish the pipeline backbone from optional branches in the terminal.
 | `MITOMASTER` | inferred ASV sequences | MITOMASTER result/chunk tables | Query candidate mitochondrial sequences when enabled. |
 | `MITO_DECONTAM` | taxonomy, MITOMASTER and local BLAST evidence | `modules/non_target_filtering/` | Combine non-target evidence and audit calls. |
 | `FILTER_ASVS` | decontaminated counts/FASTA, taxonomy, non-target calls, metadata | `ASV_target.tsv`, matching `ASVs_target.fasta.gz`, original intermediates and filter audits | Apply both initial and microbial abundance rules, group-size, non-target, taxonomy and nonzero-ASV filters. |
+| `GENERAL_STATS` | concatenated reads | `modules/general_stats/` | Read-stage statistics for reporting and metadata preparation. |
 | `PLOT_METADATA` | final microbial and mitochondrial counts, metadata | `modules/metadata_plots/` | Build `ASV_meta_micro.tsv`, `ASV_final.micro.tsv`, updated metadata and master tables. |
 
 `ASV_target.tsv` is the final microbial table emitted by `FILTER_ASVS`.
@@ -50,29 +51,51 @@ distinguish the pipeline backbone from optional branches in the terminal.
 metadata/control handling. Control decontamination occurs before these tables are constructed. Optional
 batch correction subsequently selects corrected counts for downstream analyses.
 
+## Study analysis cohort
+
+| Process | Inputs | Outputs |
+|---|---|---|
+| `GROUPING_DIAGNOSTICS` | downstream counts and sample metadata | Group separation, ordinations, optional balanced-resampling support, and optional proposed labels in `modules/grouping_diagnostics/`. |
+| `GROUP_LABEL_AUGMENTATION` | diagnostic assignments, validation summary, metadata and downstream long table | Audited augmented metadata/long table; only changes downstream labels when `optional.grouping_diagnostics.soft_labeling.apply_downstream` is enabled and validation gates pass. |
+| `ASV_BATCH_CORRECTION` | metadata-linked ASV tables | `modules/batch_correction/` corrected counts and diagnostics |
+| `ASV_META_FROM_CORRECTED` | corrected wide counts and original long annotations | regenerated corrected long table for downstream modules |
+
+`ANALYSIS_COHORT_DIAGNOSTICS` selects raw counts and metadata for grouping diagnostics
+before optional label augmentation. `ANALYSIS_COHORT` selects synchronized counts,
+metadata, long ASV tables and CLR sample rows for subsequent analyses after batch
+preparation. Both use `optional.analysis_cohort.exclude_groups`; an empty list
+keeps every biological sample. The cohort audit is published under
+`modules/analysis_cohort/tables/`. ASVs with zero counts in the selected cohort are
+removed from its count/long tables; CLR retains its original feature basis.
+
+Excluded groups remain in input/QC, control decontamination, metadata plots,
+Sankey accounting and diversity. All other sample-based optional analyses use
+the selected cohort. Batch preparation uses the complete biological table so
+that diversity and the selected cohort share the same corrected measurements.
+
+Outlier reports distinguish unavailable detectors from inliers. HDBSCAN without
+any fitted clusters is unavailable; consensus is unavailable when fewer than
+the configured number of votes can be evaluated.
+
 ## Descriptive and Metadata Processes
 
 | Process | Input | Public output |
 |---|---|---|
-| `GENERAL_STATS` | concatenated reads | `modules/general_stats/` |
-| `SANKEY` | stage count summaries and metadata | `modules/sankey/` |
 | `PLOT_UPSET` | metadata-linked ASV tables | `modules/upset/` |
 | `BUBBLEPLOTTER` | long ASV/metadata table | `modules/bubbleplotter/` |
 | `UMAP_CLUSTERING` | long ASV/metadata table | `modules/umap_clustering/` |
 | `OUTLIER_CHECKER` | ASV values and metadata | `modules/outlier_detection/` |
 | `COLLECTORS_CURVE` | wide ASV table and metadata | `modules/collectors_curve/` |
-| `CLUSTERMAPS` | long/wide ASV tables, metadata and ISA completion | `modules/clustermaps/` |
 
 ## Ecological and Study-Design Processes
 
 | Process | Principal input | Principal output |
 |---|---|---|
-| `ASV_BATCH_CORRECTION` | metadata-linked ASV tables | `modules/batch_correction/` corrected counts and diagnostics |
-| `ASV_META_FROM_CORRECTED` | corrected wide counts and original long annotations | regenerated corrected long table for downstream modules |
 | `DIVERSITY_ANALYSIS` | downstream counts and metadata | `modules/diversity/` Shannon, Bray-Curtis, Jaccard, PERMANOVA/PERMDISP and figures |
 | `INDICSPECIES` | downstream counts and groups | `modules/indicator_analysis/tables/` complete and summary ISA tables |
 | `INDICSPECIES_PLOTS` | ISA tables and metadata | `modules/indicator_analysis/plots/` |
 | `INDICSPECIES_ALIGNED_PLOTS` | collected ISA tables | aligned ISA tables and figures |
+| `CLUSTERMAPS` | long/wide ASV tables, metadata and ISA completion | `modules/clustermaps/` |
 | `GROUP_POWER_ANALYSIS` | downstream ASV summaries and ISA completion | `modules/power_analysis/` simulation results and plots |
 | `TAXONOMY_GROUP_ASSOCIATION` | downstream ASV summaries | `modules/taxonomy/` patient-aware abundance tests and plots |
 | `PAIRED_GROUP_CONTRAST` | downstream ASV summaries and lung metadata | `modules/lung_status_analysis/` prepared cohorts, tests and plots |
@@ -87,10 +110,7 @@ Both flat legacy YAML and tiered YAML remain accepted; define a section only onc
 | `GROUP_POWER_ANALYSIS` | downstream ASV tables and ISA completion | Same power analysis as `POWER_ANALYSIS_PIPELINE`; `optional.power_analysis` remains supported. |
 | `TAXONOMY_GROUP_ASSOCIATION` | downstream long/wide tables and grouping metadata | Taxonomic abundance tests; alias `TAXONOMY_PATIENT_AWARE`, configured with `optional.taxonomy_patient_aware`. |
 | `PAIRED_GROUP_CONTRAST` | downstream tables and paired-group metadata | Paired comparisons; alias `LUNG_STATUS_ANALYSIS`, configured with `optional.lung_status_analysis`. |
-| `GROUPING_DIAGNOSTICS` | downstream counts and sample metadata | Group separation, ordinations, optional balanced-resampling support, and optional proposed labels in `modules/grouping_diagnostics/`. |
-| `GROUP_LABEL_AUGMENTATION` | diagnostic assignments, validation summary, metadata and downstream long table | Audited augmented metadata/long table; only changes downstream labels when `optional.grouping_diagnostics.soft_labeling.apply_downstream` is enabled and validation gates pass. |
 | `MEASUREMENT_ASSOCIATION` (development extension; outside the publication workflow) | downstream counts/long table, metadata and a general measurement table | Generalized Spearman and CCA/RDA/dbRDA analyses; publication ASV–VOC associations use `VOC_CORRELATION` instead. |
-| `ASV_MAG_NETWORK` | inferred network, taxonomy, ASV-MAG links and optional MAG abundance/functions | Taxonomy-filtered network mappings and functional/abundance summaries in `modules/asv_mag_network/`. Requires ASV-MAG linking and network analysis. |
 
 These additional modules remain optional. Their full settings appear in the
 [parameter catalogue](CONFIG_PARAMETERS.md). Grouping diagnostics and label
@@ -123,14 +143,19 @@ must not be interpreted as the same statistic.
 
 | Process | Principal input | Principal output |
 |---|---|---|
+| `ASV_MAG_LINK` | filtered ASV FASTA and genome/barrnap inputs | `modules/asv_mag_link/` match tables and plots |
 | `SPIECEASI` | downstream wide ASV table and optional ISA retention table | `modules/network_analysis/` matrices, GraphML, edge/node tables and cohort audit |
 | `NETWORK_TOPOLOGY` | thresholded SPIEC-EASI GraphML | observed topology summary and degree-preserving null draws |
 | `NETWORK_MODULES` | full and thresholded graphs | consensus module assignments and stability summaries |
 | `GRAPH_NETWORK` | graphs, ASV counts, metadata, taxonomy, ISA and modules | editable network figures and annotated node tables |
-| `ASV_MAG_LINK` | filtered ASV FASTA and genome/barrnap inputs | `modules/asv_mag_link/` match tables and plots |
+| `ASV_MAG_NETWORK` | inferred network, taxonomy, ASV-MAG links and optional MAG abundance/functions | Taxonomy-filtered network mappings and functional/abundance summaries in `modules/asv_mag_network/`. Requires ASV-MAG linking and network analysis. |
 | `MODULE_MAG_ANCHORS` | module, node, taxonomy, abundance and ASV-MAG products | module anchor, sample score and summary tables |
 
 ## Integrated Publication
+
+| Process | Inputs | Outputs |
+|---|---|---|
+| `SANKEY` | stage count summaries and metadata | `modules/sankey/` |
 
 `MASTER_SUMMARY` joins the final ASV annotations with configured indicator,
 network, VOC, clustermap and optional MAG outputs, then writes integrated tables
@@ -141,22 +166,3 @@ tree, builds file/checksum inventories, archives logs and creates
 
 The report is the first review page; the TSV inventories and individual module
 tables remain the authoritative machine-readable results.
-
-## Study analysis cohort
-
-`ANALYSIS_COHORT_DIAGNOSTICS` selects raw counts and metadata for grouping diagnostics
-before optional label augmentation. `ANALYSIS_COHORT` selects synchronized counts,
-metadata, long ASV tables and CLR sample rows for subsequent analyses after batch
-preparation. Both use `optional.analysis_cohort.exclude_groups`; an empty list
-keeps every biological sample. The cohort audit is published under
-`modules/analysis_cohort/tables/`. ASVs with zero counts in the selected cohort are
-removed from its count/long tables; CLR retains its original feature basis.
-
-Excluded groups remain in input/QC, control decontamination, metadata plots,
-Sankey accounting and diversity. All other sample-based optional analyses use
-the selected cohort. Batch preparation uses the complete biological table so
-that diversity and the selected cohort share the same corrected measurements.
-
-Outlier reports distinguish unavailable detectors from inliers. HDBSCAN without
-any fitted clusters is unavailable; consensus is unavailable when fewer than
-the configured number of votes can be evaluated.
