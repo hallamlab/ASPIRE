@@ -273,7 +273,11 @@ if (length(sample_ids) == 0) {
 meta <- meta %>%
   filter(.data[[args$sample_col]] %in% sample_ids) %>%
   mutate(
-    case_status = ifelse(.data[[args$case_col]] %in% c("Control", "Non-Cancer"), "Control", "Cancer"),
+    case_status = case_when(
+      tolower(trimws(.data[[args$case_col]])) %in% c("control", "non-cancer") ~ "Control",
+      tolower(trimws(.data[[args$case_col]])) == "cancer" ~ "Cancer",
+      TRUE ~ "Unknown"
+    ),
     patient_id = .data[[args$patient_col]],
     sample_id = .data[[args$sample_col]]
   )
@@ -309,8 +313,8 @@ if (isTRUE(args$exclude_contralateral_in_cancer)) {
   }
 
   if (contralateral_col_eff %in% colnames(meta)) {
-    is_cancer_row <- !as.character(meta[[args$case_col]]) %in% c("Control", "Non-Cancer")
-    is_contra_row <- as.character(meta[[contralateral_col_eff]]) == as.character(args$contralateral_value)
+    is_cancer_row <- meta$case_status == "Cancer"
+    is_contra_row <- as.character(meta[[contralateral_col_eff]]) %in% args$contralateral_value
     in_target_type <- as.character(meta[[args$type_col]]) %in% contra_types
     keep_case_rows <- !(is_cancer_row & is_contra_row & in_target_type)
     removed_n <- sum(!keep_case_rows, na.rm = TRUE)
@@ -382,9 +386,21 @@ if (args$require_complete_types) {
   counts_for_type <- counts_for_type[keep, , drop = FALSE]
 }
 
-if (nrow(counts_for_type) < 4) {
-  stop("Too few rows for sample-type analysis after filtering.")
-}
+type_test_available <- nrow(counts_for_type) >= 4 && length(unique(pt_for_type$sample_type)) >= 2
+dist_type <- NULL
+if (!type_test_available) {
+  reason <- "Insufficient paired sample types for within-patient comparison"
+  cat(sprintf("Skipping sample-type PERMANOVA: %s.\n", reason))
+  write.table(data.frame(model = "sample_type_within_patient", status = "skipped", reason = reason),
+              file = file.path(args$outdir, "bray_permanova_sample_type_global.tsv"),
+              sep = "\t", quote = FALSE, row.names = FALSE)
+  write.table(data.frame(group1 = character(), group2 = character(), p_value = numeric(), q_value = numeric()),
+              file = file.path(args$outdir, "bray_permanova_sample_type_pairwise.tsv"),
+              sep = "\t", quote = FALSE, row.names = FALSE)
+  write.table(data.frame(comparison = character(), distance = numeric()),
+              file = file.path(args$outdir, "bray_sample_type_within_patient_pairdist.tsv"),
+              sep = "\t", quote = FALSE, row.names = FALSE)
+} else {
 
 counts_for_type_dist <- prepare_dist_input(counts_for_type, args$transform)
 dist_type <- vegdist(counts_for_type_dist, method = metric_method)
@@ -460,13 +476,15 @@ sample_type_dist_long <- dist_to_long(
 write.table(sample_type_dist_long,
             file = file.path(args$outdir, "bray_sample_type_within_patient_pairdist.tsv"),
             sep = "\t", quote = FALSE, row.names = FALSE)
+}
 
 # -------------------- Part B: Cancer vs control effects (between-patient) --------------------
 cat("Running cancer/control PERMANOVA at patient level (pooled and by sample type)...\n")
 
 # Pooled patient profile across all included sample types
-counts_patient <- aggregate_group_means(rel_matrix, meta$patient_id)
-patient_case <- meta %>%
+case_meta <- meta %>% filter(case_status %in% c("Control", "Cancer"))
+counts_patient <- aggregate_group_means(rel_matrix[case_meta$sample_id, , drop = FALSE], case_meta$patient_id)
+patient_case <- case_meta %>%
   select(patient_id, case_status) %>%
   distinct() %>%
   group_by(patient_id) %>%
@@ -522,7 +540,7 @@ write.table(case_pooled_dist_long,
 case_by_type <- list()
 case_by_type_dist <- list()
 for (stype in sort(unique(pt_meta$sample_type))) {
-  sub_meta <- pt_meta %>% filter(sample_type == stype)
+  sub_meta <- pt_meta %>% filter(sample_type == stype, case_status %in% c("Control", "Cancer"))
   sub_counts <- counts_patient_type[sub_meta$pt_key, , drop = FALSE]
 
   # Ensure one row per patient for this sample type
@@ -597,7 +615,7 @@ dispersion_rows <- bind_rows(
 )
 
 for (stype in sort(unique(pt_meta$sample_type))) {
-  sub_meta <- pt_meta %>% filter(sample_type == stype)
+  sub_meta <- pt_meta %>% filter(sample_type == stype, case_status %in% c("Control", "Cancer"))
   sub_counts <- counts_patient_type[sub_meta$pt_key, , drop = FALSE]
   sub_meta <- sub_meta %>%
     group_by(patient_id, sample_type, case_status) %>%

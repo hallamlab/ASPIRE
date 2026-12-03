@@ -2507,6 +2507,38 @@ def _metric_value(metrics: pd.DataFrame, name: str) -> float:
     return float(hit.iloc[0])
 
 
+def protected_effects(raw_clr, corrected_clr, batch, covariates):
+    """Partial R² for each fitted covariate across CLR features, conditional on batch and its peers."""
+    if covariates is None or covariates.empty:
+        return {}
+    ids = raw_clr.index
+    cov = _prepare_biological_covariates(covariates.loc[ids])
+    terms = [pd.get_dummies(batch.loc[ids].astype(str), drop_first=True, dtype=float).to_numpy()]
+    for name in cov:
+        term = pd.get_dummies(cov[[name]], drop_first=True, dtype=float)
+        terms.append(term.to_numpy(dtype=float))
+    intercept = np.ones((len(ids), 1))
+    full = np.column_stack([intercept, *terms])
+    responses = [raw_clr.to_numpy(), corrected_clr.loc[ids, raw_clr.columns].to_numpy()]
+
+    def residual_ss(design, response):
+        coef = np.linalg.lstsq(design, response, rcond=None)[0]
+        return np.square(response - design @ coef).sum()
+
+    full_ss = [residual_ss(full, response) for response in responses]
+    effects = dict.fromkeys(covariates.columns, (np.nan, np.nan))
+    for i, name in enumerate(cov, start=1):
+        reduced = np.column_stack([intercept, *terms[:i], *terms[i + 1:]])
+        if np.linalg.matrix_rank(full) - np.linalg.matrix_rank(reduced) != terms[i].shape[1]:
+            continue
+        values = []
+        for ss, response in zip(full_ss, responses):
+            reduced_ss = residual_ss(reduced, response)
+            values.append(max(0.0, 1 - ss / reduced_ss) if reduced_ss > 0 else np.nan)
+        effects[name] = tuple(values)
+    return effects
+
+
 def choose_correction_policy(
     metrics: pd.DataFrame,
     policy: str,
@@ -2516,6 +2548,7 @@ def choose_correction_policy(
     min_batch_eta_drop: float,
     min_bio_eta_ratio: float,
     biological_name: str,
+    covariate_effects=None,
 ) -> Tuple[str, List[str]]:
     """Return selected source ("corrected" or "raw") plus decision reasons."""
     if policy == "always":
@@ -2538,8 +2571,11 @@ def choose_correction_policy(
     reasons.append(f"sample_spearman_pseudo={sample_rho:.4g} >= {min_sample_rho}: {ok_sample}")
 
     ok_bray = np.isfinite(bray_rho) and bray_rho >= min_bray_rho
-    checks.append(bool(ok_bray))
-    reasons.append(f"bray_spearman_pseudo={bray_rho:.4g} >= {min_bray_rho}: {ok_bray}")
+    if policy == "auto_biology":
+        reasons.append(f"bray_spearman_pseudo={bray_rho:.4g} (diagnostic only)")
+    else:
+        checks.append(bool(ok_bray))
+        reasons.append(f"bray_spearman_pseudo={bray_rho:.4g} >= {min_bray_rho}: {ok_bray}")
 
     if np.isfinite(eta_batch_raw) and np.isfinite(eta_batch_corrected):
         if eta_batch_raw < min_batch_eta_drop:
@@ -2562,7 +2598,16 @@ def choose_correction_policy(
         reasons.append("batch eta metrics unavailable: False")
     checks.append(bool(ok_batch))
 
-    if np.isfinite(eta_bio_raw) and np.isfinite(eta_bio_corrected) and eta_bio_raw > 0:
+    if policy == "auto_biology":
+        if not covariate_effects:
+            checks.append(False)
+            reasons.append("no protected biological effects available")
+        for name, (before, after) in (covariate_effects or {}).items():
+            ok = np.isfinite(before) and np.isfinite(after) and after >= before * min_bio_eta_ratio
+            checks.append(bool(ok))
+            reasons.append(f"{name} partial R2 raw={before:.5g}, corrected={after:.5g}, "
+                           f"minimum retained fraction={min_bio_eta_ratio}: {ok}")
+    elif np.isfinite(eta_bio_raw) and np.isfinite(eta_bio_corrected) and eta_bio_raw > 0:
         ok_bio = eta_bio_corrected >= eta_bio_raw * min_bio_eta_ratio
         checks.append(bool(ok_bio))
         reasons.append(
@@ -2665,7 +2710,7 @@ def main():
                         help="Auto-install ConQuR in R env if missing (requires internet)")
 
     # Correction acceptance policy
-    parser.add_argument("--correction-policy", choices=["auto", "always", "never"], default="auto",
+    parser.add_argument("--correction-policy", choices=["auto", "auto_biology", "always", "never"], default="auto",
                         help="Whether downstream outputs should use corrected counts, raw counts, or auto-selected counts")
     parser.add_argument("--auto-min-sample-rho", type=float, default=0.85,
                         help="Auto policy: minimum median sample-wise Spearman raw vs corrected pseudo-counts")
@@ -3087,6 +3132,8 @@ def main():
         min_batch_eta_drop=args.auto_min_batch_eta_drop,
         min_bio_eta_ratio=args.auto_min_bio_eta_ratio,
         biological_name=primary_bio_name,
+        covariate_effects=protected_effects(asv_clr_before, asv_clr_after, batch_series, bio_cov)
+        if args.correction_policy == "auto_biology" else None,
     )
     write_selected_batch_outputs(
         raw_counts=asv_raw,

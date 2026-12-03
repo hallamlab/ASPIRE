@@ -55,7 +55,7 @@ EXACT = {
     'core.control_decontam.bio_control_enabled': 'Run biological-control versus QC-passing biological prevalence test.',
     'core.control_decontam.technical_score_threshold': 'TECH decontam score cutoff, strictly between 0 and 1; flag scores below it. Default 0.1 is not 0.1% or minimum sample prevalence.',
     'core.control_decontam.bio_control_score_threshold': 'BIO decontam score cutoff, strictly between 0 and 1; flag scores below it. Independent of TECH and of abundance/prevalence filters.',
-    "optional.batch_correction.correction_policy": "Select downstream counts: always uses corrected counts, never uses raw counts, and auto applies the count-space/batch/biological preservation gates. The template preserves the original always-correct behavior.",
+    "optional.batch_correction.correction_policy": "Select downstream counts. Use always for corrected, never for raw, auto for the original preservation gates, or auto_biology to check partial R² for each protected covariate and report Bray concordance as a diagnostic.",
     "optional.batch_correction.auto_min_sample_rho": "Minimum median per-sample Spearman count-preservation correlation required by automatic correction selection.",
     "optional.batch_correction.auto_min_bray_rho": "Minimum Bray-Curtis distance correlation required by automatic correction selection.",
     "optional.spieceasi.pulsar_criterion": "Model selection: stars uses ordinary StARS; bstars requests bounded StARS via lower/upper bounds. The template preserves ordinary StARS.",

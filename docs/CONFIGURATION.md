@@ -432,7 +432,12 @@ and all declared parameters appear in [Parameter Catalogue](CONFIG_PARAMETERS.md
 
 For batch correction, `correction_policy` chooses `always` (corrected counts),
 `never` (raw counts), or `auto` (quality-gated selection); check the emitted decision
-table before interpreting downstream results. SPIEC-EASI's `pulsar_criterion`
+table before interpreting downstream results. The opt-in `auto_biology` policy keeps
+the sample-rank and batch-reduction checks and reports global Bray–Curtis rank
+concordance as a diagnostic. Each fitted biological covariate must retain at
+least `auto_min_bio_eta_ratio` of its original partial R² across CLR features,
+adjusted for batch and the other fitted covariates. An unestimable covariate
+rejects the correction. SPIEC-EASI's `pulsar_criterion`
 chooses `stars` or `bstars` (bounded StARS). Set these explicitly when reproducing
 an existing analysis rather than relying on defaults.
 

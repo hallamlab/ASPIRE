@@ -14,6 +14,7 @@ import networkx as nx
 import numpy as np
 import pandas as pd
 
+from vignette_typography import style_svg
 from vignette_style import apply_style, heatmap
 from scipy.cluster.hierarchy import dendrogram, linkage
 from scipy.stats import false_discovery_control
@@ -33,7 +34,9 @@ def read(module, name):
 
 
 def save(fig, name):
-    fig.savefig(out / (name + ".svg"), metadata={"Date": None}, bbox_inches="tight")
+    target = out / (name + ".svg")
+    fig.savefig(target, metadata={"Date": None}, bbox_inches="tight")
+    target.write_text(style_svg(target.read_text(), name))
     plt.close(fig)
 
 
@@ -234,7 +237,7 @@ for ax, (first, second, paired, slug) in zip(axes.flat, contrasts):
                  color=palette["Oral" if slug == "oral-case" else "Airways"])
     ax.legend(handles=[Patch(color=c, label=g) for g,c in [(first,"#181818"),(second,"#858585"),
                                                           ("Background","#c9c9c9")]],
-              loc="lower center", bbox_to_anchor=(0.5,-0.06), ncol=3, frameon=False, fontsize=10)
+              loc="upper left", bbox_to_anchor=(1.01, 1), ncol=1, frameon=False, fontsize=10)
     ax.set_aspect("equal")
     ax.axis("off")
 export(pd.concat(cohorts), "indicator-contrast-cohorts")
@@ -278,7 +281,7 @@ def vignette_svg(source, target, keep_site=False):
     svg = re.sub(r"font-size: ([0-9.]+)px",
                  lambda m: f"font-size: {min(12, max(10, round(float(m[1]))))}px", svg)
     svg = re.sub(r'font-family: [^;"]+', "font-family: 'DejaVu Sans', sans-serif", svg)
-    target.write_text(svg)
+    target.write_text(style_svg(svg, target.stem))
 
 # Collect the matching native exports without modifying the published run.
 for module, plot in [
@@ -307,7 +310,11 @@ for filename in (
 for filename in ("case_ISA_plot", "Combined_ISA_plot", "Combined_ISA_plot_Phylum"):
     source = modules / "indicator_analysis/plots/Type_Group__Case" / (filename + ".svg")
     vignette_svg(source, out / source.name, keep_site=filename == "Combined_ISA_plot")
-copyfile(modules / "sankey/plots/data_loss_sankey.label.html", out / "data_loss_sankey.label.html")
+sankey_dir = modules / "sankey/plots"
+copyfile(sankey_dir / "data_loss_sankey.label.html", out / "data_loss_sankey.label.html")
+all_library_sankey = sankey_dir / "data_loss_sankey_raw.label.html"
+if all_library_sankey.is_file():
+    copyfile(all_library_sankey, out / all_library_sankey.name)
 presence = read("upset", "final_micro_final_venn_presence_table.tsv")
 overlap = presence.groupby("grouping").ASV_ID.nunique().reindex(
     ["Airways", "Airways + Oral", "Oral"], fill_value=0)

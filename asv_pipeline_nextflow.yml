@@ -744,6 +744,8 @@ optional:
     formats: pdf,png,svg
   grouping_diagnostics:
     enabled: false
+    case_prediction: false
+    cluster_case_models: false
     output_dir: grouping_diagnostics
     sample_col: Sample
     group_cols:

@@ -354,7 +354,8 @@ def plot_alpha_boxplot(df: pd.DataFrame, group_col: str, value_col: str,
     
     ax.set_xlabel("")
     ax.set_ylabel(value_col)
-    ax.set_title(title, fontweight='bold', fontsize=14)
+    if title:
+        ax.set_title(title, fontweight='bold', fontsize=14)
     ax.tick_params(axis='x', rotation=45)
     plt.tight_layout()
     
@@ -524,6 +525,18 @@ def compute_permanova(
     common_ids = dist_matrix.index.intersection(groups.index)
     dist_aligned = dist_matrix.loc[common_ids, common_ids]
     groups_aligned = groups.loc[common_ids]
+    if groups_aligned.nunique() < 2:
+        # A one-type cohort still supports diversity summaries and ordination,
+        # but has no between-group contrast to test.
+        return pd.DataFrame([{
+            'comparison': 'global', 'method name': 'PERMANOVA',
+            'sample size': len(common_ids),
+            'number of groups': groups_aligned.nunique(),
+            'test statistic': np.nan, 'p-value': np.nan,
+            'number of permutations': 0, 'status': 'skipped',
+            'reason': 'Fewer than two groups after sample alignment',
+        }]), pd.DataFrame(columns=['group1', 'group2', 'test statistic',
+                                  'p-value', 'q-value', 'significant'])
     
     blocks_aligned = None
     if blocks is not None:
@@ -598,7 +611,8 @@ def plot_permanova_heatmap(pairwise_df: pd.DataFrame, output_path: Path,
         linewidths=0.5, linecolor='lightgray', ax=ax
     )
     
-    ax.set_title(title, fontweight='bold', fontsize=14)
+    if title:
+        ax.set_title(title, fontweight='bold', fontsize=14)
     plt.tight_layout()
     
     for ext in ('svg', 'pdf', 'png'):
@@ -648,7 +662,8 @@ def plot_umap_scatter(df: pd.DataFrame, x_col: str, y_col: str,
                      style_col: Optional[str] = None,
                      output_path: Path = None,
                      title: str = "UMAP Projection",
-                     size_range: Tuple[int, int] = (50, 400)) -> None:
+                     size_range: Tuple[int, int] = (50, 400),
+                     size_norm=None, edgecolor="lightgray") -> None:
     """Create UMAP scatter plot with flexible styling."""
     # Ensure hue column matches palette key types (string)
     df = df.copy()
@@ -669,12 +684,13 @@ def plot_umap_scatter(df: pd.DataFrame, x_col: str, y_col: str,
         data=df, x=x_col, y=y_col,
         hue=hue_col, size=size_col, style=style_col,
         palette=hue_palette, hue_order=hue_order,
-        sizes=size_range if size_col else None,
-        alpha=0.8, edgecolor='lightgray', linewidth=0.5,
+        sizes=size_range if size_col else None, size_norm=size_norm,
+        alpha=0.8, edgecolor=edgecolor, linewidth=0.5,
         ax=ax
     )
     
-    ax.set_title(title, fontweight='bold', fontsize=14)
+    if title:
+        ax.set_title(title, fontweight='bold', fontsize=14)
     ax.set_xlabel(x_col, fontweight='bold')
     ax.set_ylabel(y_col, fontweight='bold')
     
@@ -712,6 +728,52 @@ def plot_umap_scatter(df: pd.DataFrame, x_col: str, y_col: str,
 
 
 # ==================== Main Analysis Pipeline ====================
+
+def plot_umap_label_panels(frame, x, y, primary, primary_palette, secondary, secondary_palette, path):
+    if not secondary or secondary == primary or secondary not in frame:
+        return
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4.4), sharex=True, sharey=True, layout="constrained")
+    for ax, column, palette in zip(axes, (primary, secondary), (primary_palette, secondary_palette)):
+        labels = frame[column].astype("string").fillna("Missing")
+        levels = sorted(labels.unique(), key=lambda v: (v.casefold() == "unknown", v))
+        colors = dict(zip(levels, sns.color_palette("colorblind", len(levels))))
+        colors.update(palette or {})
+        for label in levels:
+            group = frame.loc[labels.eq(label)]
+            unknown = column == secondary and label.casefold() == "unknown"
+            ax.scatter(group[x], group[y], facecolor=colors[label], edgecolor=".22", linewidth=.55,
+                       marker="D" if unknown else "o", s=32 if unknown else 20, label=label)
+        ax.set_aspect("equal", adjustable="box")
+        ax.set_xlabel("UMAP1")
+        ax.set_facecolor("white")
+        ax.grid(False)
+        ax.spines[["right", "top"]].set_visible(False)
+        ax.legend(title=column, loc="center left", bbox_to_anchor=(1, .5), frameon=False,
+                  fontsize=9, title_fontsize=9)
+    axes[0].set_ylabel("UMAP2")
+    for extension in ("svg", "pdf"):
+        fig.savefig(path.with_suffix("." + extension))
+    plt.close(fig)
+
+
+def plot_beta_overlays(frame, x, y, group, palette, secondary, secondary_palette, prefix):
+    if secondary and secondary != group and secondary in frame:
+        annotated = frame.dropna(subset=[secondary])
+        if not annotated.empty:
+            plot_umap_scatter(annotated, x, y, secondary,
+                              secondary_palette or create_palette_from_metadata(annotated, secondary),
+                              output_path=Path(f"{prefix}_{secondary}"), title="", edgecolor="#454545")
+    if "observed_library_reads" in frame:
+        depth = frame["observed_library_reads"]
+        if depth.isna().any() or not np.isfinite(depth).all() or (depth < 0).any():
+            raise ValueError("Missing or invalid observed library reads for a plotted sample")
+        if depth.max() > 0:
+            sized = frame.sort_values("observed_library_reads", ascending=False).rename(
+                columns={"observed_library_reads": "Retained reads"})
+            plot_umap_scatter(sized, x, y, group, palette, size_col="Retained reads",
+                              size_range=(0, 240), size_norm=(0, depth.max()), edgecolor="#454545",
+                              output_path=Path(f"{prefix}_{group}_library_size"), title="")
+
 
 def run_analysis_pipeline(
     metadata: pd.DataFrame,
@@ -901,7 +963,10 @@ def run_analysis_pipeline(
         pairwise_perm.to_csv(pairwise_path, sep='\t', index=False)
         
         if verbose:
-            print(f"  Global R²: {global_perm['test statistic'].iloc[0]:.4f}, p={global_perm['p-value'].iloc[0]:.4f}")
+            if global_perm.iloc[0].get('status') == 'skipped':
+                print(f"  Skipped PERMANOVA: {global_perm['reason'].iloc[0]}")
+            else:
+                print(f"  Global pseudo-F: {global_perm['test statistic'].iloc[0]:.4f}, p={global_perm['p-value'].iloc[0]:.4f}")
             print(f"  Saved: {global_path.name}, {pairwise_path.name}")
         
         # Heatmap
@@ -977,6 +1042,11 @@ def run_analysis_pipeline(
             output_path=output_dir / f"{output_prefix}umap_{dist_name}_{group_col}",
             title=f"UMAP ({dist_name}) colored by {group_col}"
         )
+        plot_umap_label_panels(plot_df, x_col, y_col, group_col, group_palette,
+                               secondary_col, secondary_palette,
+                               output_dir / f"{output_prefix}umap_{dist_name}_label_panels")
+        plot_beta_overlays(plot_df, x_col, y_col, group_col, group_palette,
+                           secondary_col, secondary_palette, output_dir / f"{output_prefix}umap_{dist_name}")
 
     if verbose:
         print(f"\n{'='*60}")
@@ -1126,6 +1196,8 @@ def parse_args() -> argparse.Namespace:
         help="Verbose output"
     )
     
+    parser.add_argument("--library-counts", type=Path,
+                        help="Observed microbial ASV counts (features by samples) before batch correction, for sizing beta UMAP points.")
     return parser.parse_args()
 
 
@@ -1141,6 +1213,12 @@ def main():
         print(f"[ERROR] Failed to read metadata: {e}", file=sys.stderr)
         sys.exit(1)
     
+    if args.library_counts:
+        observed = read_tsv(args.library_counts, index_col=0)
+        totals = observed.apply(pd.to_numeric, errors="raise").sum(axis=0)
+        totals.index = [normalize_sample_id_value(v) for v in totals.index]
+        metadata["observed_library_reads"] = metadata[args.sample_col].map(totals)
+
     # Parse lists
     exclude_groups = parse_list_arg(args.exclude_groups)
     group_order = parse_list_arg(args.group_order) if args.group_order else None

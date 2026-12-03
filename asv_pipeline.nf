@@ -1381,8 +1381,8 @@ def parseMetadataAndBasicAnalysisConfig(config, File configRoot, String outputDi
     def batchConqurDelta = batchCorrectionConfig.conqur_delta != null ? (batchCorrectionConfig.conqur_delta as double) : 0.4999d
     boolean batchConqurAutoInstall = (batchCorrectionConfig.conqur_auto_install ?: false) as boolean
     def batchCorrectionPolicy = batchCorrectionConfig.correction_policy ? batchCorrectionConfig.correction_policy.toString().trim().toLowerCase() : 'auto'
-    if( !(batchCorrectionPolicy in ['auto','always','never']) ) {
-        exit 1, "batch_correction.correction_policy must be one of: auto, always, never"
+    if( !(batchCorrectionPolicy in ['auto','auto_biology','always','never']) ) {
+        exit 1, "batch_correction.correction_policy must be one of: auto, auto_biology, always, never"
     }
     def batchAutoMinSampleRho = batchCorrectionConfig.auto_min_sample_rho != null ? (batchCorrectionConfig.auto_min_sample_rho as double) : 0.85d
     def batchAutoMinBrayRho = batchCorrectionConfig.auto_min_bray_rho != null ? (batchCorrectionConfig.auto_min_bray_rho as double) : 0.75d
@@ -3058,7 +3058,7 @@ workflow standard {
             mitoBlastFastaPath ?: mitoBlastDbPath,
             mitoBiofFastaPath ?: mitoBiofDbPath
         )
-        def mitomaster_stage = MITOMASTER(filtered_channel, blast_database_stage.databases)
+        def mitomaster_stage = MITOMASTER(filtered_channel, blast_database_stage.databases, mitoRunMitomaster, mitomasterFailurePolicy)
         def mito_summary = MITO_DECONTAM(mitomaster_stage.mito_artifacts, taxonomy_table)
         nontargetForFiltering = mito_summary.nontarget_table
     }
@@ -3306,7 +3306,8 @@ workflow optional {
     if( diversityEnabled ) {
         DIVERSITY_ANALYSIS(
             metaMicroForDiversity,
-            asvFinalForDiversity
+            asvFinalForDiversity,
+            baseAsvFinal
         )
     }
 
@@ -3729,7 +3730,8 @@ workflow RUN_METADATA_ANALYSES {
     if( diversityEnabled ) {
         DIVERSITY_ANALYSIS(
             metaMicroForDiversity,
-            asvFinalForDiversity
+            asvFinalForDiversity,
+            baseAsvFinal
         )
     }
 
@@ -4425,6 +4427,9 @@ process MITOMASTER {
     tuple path(filtered_table), path(filtered_fasta)
     tuple path(mito_db_dir), path(contaminant_db_dir)
 
+    val query_mitomaster
+    val api_failure_policy
+
     output:
     tuple path("mitomaster_output.tsv"), path("mito_ncbi.blast6.tsv"), path("ssu_pipeline_contaminants.blast6.tsv"), emit: mito_artifacts
     path("mitomaster_output.status.json"), optional: true, emit: api_status
@@ -4432,7 +4437,7 @@ process MITOMASTER {
 
     script:
     def filteredFastaPath = filtered_fasta.toString().trim()
-    def mitomasterCommand = mitoRunMitomaster ? """
+    def mitomasterCommand = query_mitomaster ? """
 python "${mitomasterScriptPath}" \\
   --data-dir "${mitoChunkDirPath}" \\
   --glob-pattern "*.fa*" \\
@@ -4441,13 +4446,13 @@ python "${mitomasterScriptPath}" \\
   --max-workers ${mitomasterWorkers} \\
   --timeout ${mitomasterTimeout} \\
   --retries ${mitomasterRetries} \\
-  --failure-policy "${mitomasterFailurePolicy}" \\
+  --failure-policy "${api_failure_policy}" \\
   --header-mode "${mitomasterHeaderMode}" \\
   --overwrite
 """ : "printf 'Sequence_ID\\thaplo\\n' > mitomaster_output.tsv"
     """
 set -euo pipefail
-echo "MITOMASTER helper: ${mitomasterScriptHash}"
+echo "MITOMASTER helper: ${mitomasterScriptHash}; API enabled: ${query_mitomaster}; failure policy: ${api_failure_policy}"
 rm -rf "${mitoChunkDirPath}"
 mkdir -p "${mitoChunkDirPath}"
 gzip -cd "${filteredFastaPath}" > filtered_input.fasta
@@ -5407,6 +5412,7 @@ process DIVERSITY_ANALYSIS {
     input:
     path(metadata_table)
     path(asv_counts)
+    path observed_counts, stageAs: "depth_input/*"
 
     output:
     path("diversity.done"), emit: done
@@ -5442,6 +5448,7 @@ else
 fi
 
 python "${plotDiversityScriptPath}" \\
+  --library-counts "${observed_counts}" \\
   --metadata "${metadata_table}" \\
   --sample-col "${diversitySampleCol}" \\
   --group-col "${diversityGroupCol}" \\
@@ -5460,7 +5467,8 @@ ${verboseFlag}
 
 if [[ "${diversityRunMitoFlag}" == "1" && -f "${diversityMitoOutputDirAbs}/shannon.mito.tsv" && -f "${diversityMitoOutputDirAbs}/bray.mito.tsv" && -f "${diversityMitoOutputDirAbs}/jaccard.mito.tsv" ]]; then
   python "${plotDiversityScriptPath}" \\
-    --metadata "${metadata_table}" \\
+    --library-counts "${observed_counts}" \\
+  --metadata "${metadata_table}" \\
     --sample-col "${diversitySampleCol}" \\
     --group-col "${diversityGroupCol}" \\
     --color-col "${diversityColorCol}" \\
@@ -5962,7 +5970,7 @@ touch measurement_association.done
 
 process GROUPING_DIAGNOSTICS {
     cpus pipelineThreads
-    conda "${groupingDiagnosticsCondaEnvPath}"
+    conda "${config.grouping_diagnostics?.cluster_case_models ? umapClusteringCondaEnvPath : groupingDiagnosticsCondaEnvPath}"
 
     input:
     path(metadata_table)
@@ -5978,6 +5986,19 @@ process GROUPING_DIAGNOSTICS {
     groupingDiagnosticsEnabled
 
     script:
+    def predictionScript = new File("${projectDir}/processes/grouping_diagnostics/case_prediction.py")
+    def predictionArg = config.grouping_diagnostics?.case_prediction ? """
+echo "case_prediction.py md5: ${fileMd5(predictionScript)}"
+python "${predictionScript}" --metadata "${metadata_table}" --counts "${asv_counts}" --outdir "${groupingDiagnosticsOutputDirAbs}"
+""" : ''
+    def clusterScript = new File("${projectDir}/processes/grouping_diagnostics/cluster_case_models.py")
+    def incrementalScript = new File("${projectDir}/processes/grouping_diagnostics/incremental_case_prediction.py")
+    def clusterArg = config.grouping_diagnostics?.cluster_case_models ? """
+echo "cluster_case_models.py md5: ${fileMd5(clusterScript)}; shared inputs md5: ${fileMd5(predictionScript)}"
+python "${clusterScript}" --metadata "${metadata_table}" --counts "${asv_counts}" --outdir "${groupingDiagnosticsOutputDirAbs}" --neighbors ${umapClusteringNeighbors} --min-dist ${umapClusteringMinDist} --min-cluster-size ${umapClusteringMinClusterSize} --min-samples ${umapClusteringMinSamples} --seed ${umapClusteringRandomState}
+echo "incremental_case_prediction.py md5: ${fileMd5(incrementalScript)}"
+python "${incrementalScript}" --metadata "${metadata_table}" --counts "${asv_counts}" --outdir "${groupingDiagnosticsOutputDirAbs}"
+""" : ''
     def groupColsArg = groupingDiagnosticsGroupCols.join(',')
     def softLabelTargetColsArg = groupingDiagnosticsSoftLabelTargetCols.join(',')
     def softLabelExcludeArg = groupingDiagnosticsSoftLabelExcludeLabels.join(',')
@@ -6013,6 +6034,8 @@ if [[ -f "${groupingDiagnosticsOutputDirAbs}/tables/grouping_soft_label_assignme
   cp "${groupingDiagnosticsOutputDirAbs}/tables/grouping_soft_label_validation_summary.tsv" grouping_soft_label_validation_summary.tsv
 fi
 
+${predictionArg}
+${clusterArg}
 touch grouping_diagnostics.done
 """
 }

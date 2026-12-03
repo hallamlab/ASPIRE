@@ -307,7 +307,7 @@ for dependencies and interpretation and [Process Reference](PROCESS_REFERENCE.md
 | `optional.batch_correction.n_features_plot` | int | `5` | Configured number or size for n features plot in the batch correction module. |
 | `optional.batch_correction.random_state` | int | `42` | Random seed used to make stochastic behavior reproducible. |
 | `optional.batch_correction.biological_palettes` | mapping | `{}` | Explicit label-to-color mapping used for biological displays. |
-| `optional.batch_correction.correction_policy` | str | `always` | Select downstream counts: always uses corrected counts, never uses raw counts, and auto applies the count-space/batch/biological preservation gates. The template preserves the original always-correct behavior. |
+| `optional.batch_correction.correction_policy` | str | `always` | Select downstream counts. Use always for corrected, never for raw, auto for the original preservation gates, or auto_biology to check partial R² for each protected covariate and report Bray concordance as a diagnostic. |
 | `optional.batch_correction.auto_min_sample_rho` | float | `0.85` | Minimum median per-sample Spearman count-preservation correlation required by automatic correction selection. |
 | `optional.batch_correction.auto_min_bray_rho` | float | `0.75` | Minimum Bray-Curtis distance correlation required by automatic correction selection. |
 | `optional.batch_correction.auto_max_batch_eta_ratio` | float | `0.95` | Numeric setting for auto max batch eta ratio in the batch correction module. |
