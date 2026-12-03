@@ -6,12 +6,13 @@ flowchart TD
     TECH --> UNION[Union removal; retain original biological counts]
     BIO --> UNION
     UNION --> REF[Reference-based non-target screening]
-    REF --> FEATURES[FILTER_ASVS: mock 0.1% RA in any biological sample AND 5% nonzero prevalence]
+    REF --> FEATURES[FILTER_ASVS: configured abundance, prevalence and taxonomy rules]
     RAW -->|Decontamination disabled| REF
     FEATURES --> TARGET[ASV_target.tsv: non-target-filtered microbial counts]
     TARGET --> SELECT[PLOT_METADATA: linked long and wide tables]
     SELECT --> GROUP[Selected-cohort diagnostics / validated labels]
-    GROUP --> BATCH[Optional batch correction and count selection]
+    SELECT --> BATCH[Full cohort: raw or corrected counts]
+    GROUP -. Optional validated labels .-> BATCH
     BATCH --> DIVERSITY[Full biological cohort: diversity]
     BATCH --> COHORT[ANALYSIS_COHORT: configured group selection]
     COHORT --> FINAL[Selected counts and synchronized long annotations]

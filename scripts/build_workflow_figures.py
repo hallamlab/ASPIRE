@@ -26,12 +26,12 @@ SHARED = [
   'Biological depth QC; TECH / BIO prevalence tests when enabled\nCombine flagged ASVs; screen mitochondrial and contaminant references'),
  ('Abundance / prevalence filtering\nand ambiguous taxon removal', 'Combined count-table and FASTA filtering',
   'Apply configured abundance, prevalence and taxonomy rules\nRemove zero-count features; synchronize final counts and FASTA; audit exclusions'),
- ('Batch correction with metadata', 'ConQuR (optional) / metadata preparation',
-  'Join sample metadata; construct long / wide tables and CLR representations\nCohort diagnostics and selection; synchronize corrected and raw analytical inputs'),
+ ('Prepare metadata and analysis tables', 'Group diagnostics / optional batch correction',
+  'Join sample metadata; construct long / wide tables and CLR representations\nSelect raw or corrected counts; retain full and study cohorts'),
 ]
 ASV = [
  ('Diversity estimation', 'Shannon / Bray–Curtis / Jaccard / PERMANOVA',
-  'scikit-bio / vegan; ordination and collectors curves\nFull biological cohort retained; matched subsets where configured'),
+  'scikit-bio / vegan; ordination and collector curves\nDiversity: full cohort; collectors: selected cohort'),
  ('Clustering and outlier detection', 'UMAP / CLR / HDBSCAN',
   'Embedding, group diagnostics and outlier summaries\nSelected cohort feeds subsequent study-specific analyses'),
  ('Indicator species analysis', 'indicspecies; permutation tests / FDR',
@@ -123,10 +123,10 @@ def build_detailed():
         element(svg, 'path', d=f'M1105 {y} H1127', **{'class': 'guide'})
         wire(f'M1150 {y+14} V{y+146 if i<5 else 1236}')
     node(1150, 1250, 'output')
-    text(1500, 1240, 'Filtered and corrected ASVs / count data', 24, 'middle')
+    text(1500, 1240, 'Metadata-linked ASV counts', 24, 'middle')
     # Filtered ASV sequences also support genome linkage independently of networks.
-    wire('M1136 1250 H1100 V2416')
-    wire('M1150 1264 V1320 H650 V1416')
+    wire('M1164 940 H1190 V1180 H1100 V2416')
+    wire('M1150 1264 V1320 H710 V2310',False)
     wire('M1150 1320 H1660 V1416')
     text(600, 1360, 'ASV analysis', 28, 'end')
     text(1710, 1360, 'ASV–VOC analysis', 28)
@@ -137,15 +137,15 @@ def build_detailed():
     for i, stage in enumerate(ASV):
         y=1430+i*220
         label_stage(650,y,315,stage,'end')
-        if i<4:wire(f'M650 {y+14} V{y+206}')
+        wire(f'M710 {y} H664')
     for i, stage in enumerate(VOC):
         y=1430+i*220
         label_stage(1660,y,1980,stage,'start')
         if i<3:wire(f'M1660 {y+14} V{y+206}')
     # ISA evidence is a real VOC input; the long spines otherwise show conceptual grouping.
-    wire('M664 1870 H1090', arrow=False, dashed=True)
-    wire('M1110 1870 H1510 V1650 H1646', dashed=True)
-    text(1400, 1845, 'ISA overlays', 19, 'middle')
+    wire('M650 1884 V1905 H1090', arrow=False, dashed=True)
+    wire('M1110 1905 H1510 V1650 H1646', dashed=True)
+    text(1390, 1885, 'ISA overlays', 19, 'middle')
 
     node(1370,2320,'input')
     text(1370,2255,'Genome references\n(optional)',22,'middle')

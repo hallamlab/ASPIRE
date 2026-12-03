@@ -22,6 +22,22 @@ The core path is optional primer removal → read QC and ASV construction → fu
 Independent downstream analyses can overlap when dependencies and resources allow.
 The [process reference](PROCESS_REFERENCE.md) lists task identifiers and outputs.
 
+## Follow a full V1 run
+
+Read down the table for prerequisites. Within a row, independent tasks can overlap. A configured run activates only the branches for which it has the required inputs.
+
+| When inputs become available | V1 processes and handoffs |
+| --- | --- |
+| Paired FASTQs | Optional `PRIMER_TRIM` and `PRIMER_TRIM_CHECK`, then `FASTP_QC`, `MERGE_READS`, `FILTER_READS`, optional `RELABEL_FILTERED`, and `CONCAT_FASTAS`. |
+| Pooled reads | `DEREPLICATE` → `DENOISE` → `CHIMERA_CHECK`. `CREATE_COUNT_MATRIX` maps pooled reads to the resulting ASVs. `GENERAL_STATS` uses read-stage inputs independently. |
+| ASV sequences and counts | `SINA_TRIM` → `TAXONOMY`. Optional `CONTROL_DECONTAM` uses counts, taxonomy and control classes. `PREPARE_BLAST_DATABASES` supplies references for `MITOMASTER` and `MITO_DECONTAM` compiles non-target calls. |
+| Filtered features | `FILTER_ASVS` produces the synchronized count table and FASTA. `PLOT_METADATA` builds metadata-linked tables. `ASV_MAG_LINK` can branch from the filtered sequences and genome references. `SANKEY` consumes read and filtering audits. |
+| Metadata-linked counts | Optional `ANALYSIS_COHORT_DIAGNOSTICS` → `GROUPING_DIAGNOSTICS` → optional `GROUP_LABEL_AUGMENTATION`. `ASV_BATCH_CORRECTION` works on the full biological cohort and `ASV_META_FROM_CORRECTED` rebuilds long annotations when needed. `DIVERSITY_ANALYSIS` retains the full cohort. `ANALYSIS_COHORT` selects the downstream study subset when configured. |
+| Community profiles | `PLOT_UPSET`, `BUBBLEPLOTTER`, `UMAP_CLUSTERING`, `OUTLIER_CHECKER` and `COLLECTORS_CURVE` summarize different aspects of the selected data. `INDICSPECIES` supplies `INDICSPECIES_PLOTS` and `INDICSPECIES_ALIGNED_PLOTS`. |
+| Study contrasts and associations | `CLUSTERMAPS`, `GROUP_POWER_ANALYSIS`, `TAXONOMY_GROUP_ASSOCIATION` and `PAIRED_GROUP_CONTRAST` use their configured study inputs. `VOC_CORRELATION` combines measurements and ASV tables with available indicator results. `MEASUREMENT_ASSOCIATION` is the optional general-measurement extension. |
+| Graphs and genome matches | `SPIECEASI` infers graphs and optionally retains specified indicators. `NETWORK_TOPOLOGY` uses the inferred thresholded graph. `NETWORK_MODULES` and `GRAPH_NETWORK` can also use configured external graphs. `ASV_MAG_NETWORK` integrates graph and genome hits. `MODULE_MAG_ANCHORS` combines module and genome-link evidence after graph analysis. |
+| Publication | `MASTER_SUMMARY` integrates configured results. After Nextflow succeeds, the launcher organizes outputs and builds inventories and the HTML report. |
+
 ## Conceptual workflow
 
 [![Workflow 1](assets/diagrams/workflow-1.svg)](assets/diagrams/workflow-1.svg)

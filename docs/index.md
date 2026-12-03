@@ -35,10 +35,13 @@ cami-mock
 
 workflow
 primer-trimming
+reads-to-asvs
 decontamination
+analysis-tables
 analyses
-outputs
 VOC_STATISTICS
+PROCESS_REFERENCE
+outputs
 ```
 
 ```{toctree}
@@ -47,7 +50,6 @@ VOC_STATISTICS
 
 CONFIGURATION
 CONFIG_PARAMETERS
-PROCESS_REFERENCE
 EXPERT_GUIDE
 troubleshooting
 SPARK_FUNCTIONALITY
