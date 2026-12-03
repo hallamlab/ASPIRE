@@ -3311,6 +3311,7 @@ workflow optional {
     }
     if( diversityEnabled ) {
         DIVERSITY_ANALYSIS(
+            brayPatientAwareHash,
             metaMicroForDiversity,
             asvFinalForDiversity,
             baseAsvFinal
@@ -3320,11 +3321,13 @@ workflow optional {
     indicspecies_stage = null
     if( indicspeciesEnabled ) {
         indicspecies_stage = INDICSPECIES(
+            indicspeciesScriptHash,
             metaMicroForIndicspecies,
             asvFinalForIndicspecies
         )
         if( indicspeciesPlotEnabled ) {
             INDICSPECIES_PLOTS(
+                plotIndicspeciesScriptHash,
                 metaMicroForIndicspeciesPlots,
                 indicspecies_stage.all_tables.collect()
             )
@@ -3336,8 +3339,8 @@ workflow optional {
         }
     }
 
-    indicspeciesReadyForClustermaps = indicspeciesEnabled ? indicspecies_stage.done.map { true } : Channel.value(false)
-    indicspeciesReadyForPowerAnalysis = indicspeciesEnabled ? indicspecies_stage.done.map { true } : Channel.value(false)
+    indicspeciesReadyForClustermaps = indicspeciesEnabled ? indicspecies_stage.done.map { it.toString() } : Channel.value(false)
+    indicspeciesReadyForPowerAnalysis = indicspeciesEnabled ? indicspecies_stage.done.map { it.toString() } : Channel.value(false)
     indicspeciesTablesForOverlay = indicspeciesEnabled ? indicspecies_stage.all_tables.collect() : Channel.value(file(emptyModulesPath))
     indicspeciesTablesForVocCorrelation = indicspeciesEnabled ? indicspecies_stage.all_tables.collect() : Channel.value(file(emptyModulesPath))
 
@@ -3366,6 +3369,7 @@ workflow optional {
     }
     if( powerAnalysisEnabled ) {
         GROUP_POWER_ANALYSIS(
+            powerAnalysisScriptHash,
             asvMetaForPowerAnalysis,
             asvFinalForPowerAnalysis,
             indicspeciesReadyForPowerAnalysis
@@ -3451,6 +3455,7 @@ workflow optional {
         def networkMetadataChannel = metaMicroForNetwork != null ? metaMicroForNetwork : Channel.value(file(networkMetadataPath))
         def asvMagReadyForNetwork = asv_mag_link_stage != null ? asv_mag_link_stage.done : Channel.value(file(emptyModulesPath))
         graph_network_stage = GRAPH_NETWORK(
+            graphNetworkScriptHash,
             graphAllForNetwork,
             graphThrForNetwork,
             nodeFeaturesForNetwork,
@@ -3735,6 +3740,7 @@ workflow RUN_METADATA_ANALYSES {
     }
     if( diversityEnabled ) {
         DIVERSITY_ANALYSIS(
+            brayPatientAwareHash,
             metaMicroForDiversity,
             asvFinalForDiversity,
             baseAsvFinal
@@ -3744,11 +3750,13 @@ workflow RUN_METADATA_ANALYSES {
     indicspecies_stage = null
     if( indicspeciesEnabled ) {
         indicspecies_stage = INDICSPECIES(
+            indicspeciesScriptHash,
             metaMicroForIndicspecies,
             asvFinalForIndicspecies
         )
         if( indicspeciesPlotEnabled ) {
             INDICSPECIES_PLOTS(
+                plotIndicspeciesScriptHash,
                 metaMicroForIndicspeciesPlots,
                 indicspecies_stage.all_tables.collect()
             )
@@ -3760,8 +3768,8 @@ workflow RUN_METADATA_ANALYSES {
         }
     }
 
-    indicspeciesReadyForClustermaps = indicspeciesEnabled ? indicspecies_stage.done.map { true } : Channel.value(false)
-    indicspeciesReadyForPowerAnalysis = indicspeciesEnabled ? indicspecies_stage.done.map { true } : Channel.value(false)
+    indicspeciesReadyForClustermaps = indicspeciesEnabled ? indicspecies_stage.done.map { it.toString() } : Channel.value(false)
+    indicspeciesReadyForPowerAnalysis = indicspeciesEnabled ? indicspecies_stage.done.map { it.toString() } : Channel.value(false)
     indicspeciesTablesForOverlay = indicspeciesEnabled ? indicspecies_stage.all_tables.collect() : Channel.value(file(emptyModulesPath))
     indicspeciesTablesForVocCorrelation = indicspeciesEnabled ? indicspecies_stage.all_tables.collect() : Channel.value(file(emptyModulesPath))
 
@@ -3790,6 +3798,7 @@ workflow RUN_METADATA_ANALYSES {
     }
     if( powerAnalysisEnabled ) {
         GROUP_POWER_ANALYSIS(
+            powerAnalysisScriptHash,
             asvMetaForPowerAnalysis,
             asvFinalForPowerAnalysis,
             indicspeciesReadyForPowerAnalysis
@@ -3833,6 +3842,7 @@ workflow RUN_GRAPH_NETWORK {
 
     main:
     stage = GRAPH_NETWORK(
+        graphNetworkScriptHash,
         graph_all,
         graph_thr,
         node_features,
@@ -5417,6 +5427,7 @@ process DIVERSITY_ANALYSIS {
     conda "${diversityCondaEnvPath}"
 
     input:
+    val(implementation_hash)
     path(metadata_table)
     path(asv_counts)
     path observed_counts, stageAs: "depth_input/*"
@@ -5505,7 +5516,7 @@ if [[ "${diversityPatientAwareEnabledFlag}" == "1" ]]; then
     DIVERSITY_PATIENT_AWARE_ARGS+=(--require-complete-types)
   fi
 
-  # Participant-aware diversity: ${brayPatientAwareHash}
+  # Participant-aware diversity: ${implementation_hash}
   Rscript "${brayPatientAwareScriptPath}" \\
     --data-wide "${asv_counts}" \\
     --data-long "${metadata_table}" \\
@@ -5540,6 +5551,7 @@ process INDICSPECIES {
     conda "${indicspeciesCondaEnvPath}"
 
     input:
+    val(implementation_hash)
     path(metadata_table)
     path(asv_counts)
 
@@ -5568,7 +5580,7 @@ process INDICSPECIES {
 set -euo pipefail
 mkdir -p "${indicspeciesOutputDirAbs}"
 
-# ISA implementation: ${indicspeciesScriptHash}
+# ISA implementation: ${implementation_hash}
 Rscript "${indicspeciesScriptPath}" \\
   --asv "${asv_counts}" \\
   --meta "${metadata_table}" \\
@@ -5634,6 +5646,7 @@ process INDICSPECIES_PLOTS {
     conda "${indicspeciesCondaEnvPath}"
 
     input:
+    val(implementation_hash)
     path(metadata_table)
     path(indicspecies_tables)
 
@@ -5660,7 +5673,7 @@ import re
 import subprocess
 import sys
 
-# ISA plot script: ${plotIndicspeciesScriptHash}
+# ISA plot script: ${implementation_hash}
 plot_script = Path("${plotIndicspeciesScriptPath}")
 out_root = Path("${indicspeciesPlotOutputDirAbs}")
 pairs_mode = "${plotPairsMode}"
@@ -6106,6 +6119,7 @@ process GROUP_POWER_ANALYSIS {
     conda "${powerAnalysisCondaEnvPath}"
 
     input:
+    val(implementation_hash)
     path(asv_meta)
     path(asv_counts)
     val(indicspecies_ready)
@@ -6122,7 +6136,7 @@ process GROUP_POWER_ANALYSIS {
     def keepContralateralFlag = powerAnalysisKeepContralateralInCancer ? '1' : '0'
     """
 set -euo pipefail
-# Power implementation: ${powerAnalysisScriptHash}
+# Power implementation: ${implementation_hash}
 mkdir -p "${powerAnalysisOutputDirAbs}"
 
 SUMMARY_INPUT_DIR="power_analysis_inputs"
@@ -6702,6 +6716,7 @@ process GRAPH_NETWORK {
     conda "${networkCondaEnvPath}"
 
     input:
+    val(implementation_hash)
     path(graph_all, stageAs: 'network_graph_all.graphml')
     path(graph_thr, stageAs: 'network_graph_sub.graphml')
     path(node_features)
@@ -6730,7 +6745,7 @@ process GRAPH_NETWORK {
 set -euo pipefail
 mkdir -p "${spieceasiOutputDirAbs}"
 
-# Network rendering: ${graphNetworkScriptHash}
+# Network rendering: ${implementation_hash}
 python "${graphNetworkScriptPath}" \\
   --data-dir "${outputDir}" \\
   --outdir "${spieceasiOutputDirAbs}" \\
