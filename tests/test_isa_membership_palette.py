@@ -39,7 +39,11 @@ def test_cli_accepts_header_only_isa_results(tmp_path, empty_groups):
         '--group1-results', str(tmp_path/'group1.tsv'),
         '--group2-results', str(tmp_path/'group2.tsv'),
         '--group1-name', 'Site', '--group2-name', 'Case', '--outdir', str(output),
+        *(['--skip-combined'] if empty_groups == (1,) else []),
     ], check=True, capture_output=True, text=True)
+    if empty_groups == (1,):
+        assert not (output / 'site_case_ISA_results.tsv').exists()
+        assert not (output / 'Combined_ISA_plot.svg').exists()
     for group, name in [(1, 'site'), (2, 'case')]:
         result = pd.read_csv(output/f'{name}_ISA_enriched.tsv', sep='\t')
         assert result.empty == (group in empty_groups)

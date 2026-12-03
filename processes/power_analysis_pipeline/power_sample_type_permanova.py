@@ -387,6 +387,15 @@ def main():
     patient_ids = metadata.loc[sample_ids, args.patient_col].values
     sample_types = metadata.loc[sample_ids, args.type_col].values
 
+    if pd.Series(sample_types).nunique() < 2:
+        print("Skipping between-type PERMANOVA power: fewer than two eligible sample types.")
+        metrics = ['n_patients', 'power', 'mean_r2', 'r2_ci_lower', 'r2_ci_upper', 'n_simulations']
+        pd.DataFrame(columns=metrics).to_csv(
+            outdir / 'sample_type_permanova_power_omnibus.tsv', sep='\t', index=False)
+        pd.DataFrame(columns=['group1', 'group2', 'comparison', *metrics]).to_csv(
+            outdir / 'sample_type_permanova_power_pairwise.tsv', sep='\t', index=False)
+        return
+
     # Aggregate to patient × sample_type level
     agg_counts, agg_patients, agg_stypes = aggregate_to_patient_sample_type(
         count_matrix, patient_ids, sample_types

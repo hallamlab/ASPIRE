@@ -493,11 +493,24 @@ def write_summary_artifacts(modules_dir: Path, summary_dir: Path) -> None:
         + 'nextflow_artifact_manifest.tsv</a> for checksums of all archived run records.</p></section>'
         if run_links else ""
     )
+    skip_sections = []
+    for title, audit in (
+        ("Skipped indicator comparisons", "indicator_analysis/tables/isa_skipped_comparisons.tsv"),
+        ("Skipped power comparisons", "power_analysis/tables/power_skipped_comparisons.tsv"),
+    ):
+        rows = read_tsv(modules_dir / audit)
+        if rows:
+            items = "".join(
+                f"<li>{html.escape(row['comparison'])}: {html.escape(row['reason'])}</li>"
+                for row in rows
+            )
+            skip_sections.append(f"<section><h2>{title}</h2><ul>{items}</ul></section>")
     report = f"""<!doctype html>
 <html><head><meta charset="utf-8"><title>ASPIRE run report</title>
 <style>body{{font-family:Source Sans Pro,sans-serif;max-width:1100px;margin:2rem auto;padding:0 1rem;color:#202020}}h1{{margin-bottom:.2rem}}section{{margin:2.5rem 0}}.grid,.metrics,.group-tables,.visual-grid{{display:grid;gap:1rem}}.grid{{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}.metrics{{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:1.4rem 0}}.metric{{border-top:4px solid #0072B2;background:#f4f7f8;padding:1rem}}.metric strong{{display:block;font-size:1.55rem}}.metric span,figcaption span{{display:block;color:#555;margin-top:.25rem}}.group-tables{{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin:1.4rem 0}}.group-tables h3{{margin-bottom:.4rem}}table{{border-collapse:collapse;width:100%}}th,td{{border-bottom:1px solid #ddd;padding:.45rem;text-align:left}}th:last-child,td:last-child{{text-align:right}}.visual-grid{{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:1.5rem}}figure{{margin:0;border:1px solid #d8d8d8;padding:.7rem}}figure.wide{{grid-column:1/-1}}figure iframe{{width:100%;height:960px;border:0}}figcaption{{padding:.6rem .2rem .2rem}}article{{border:1px solid #d8d8d8;border-radius:8px;padding:1rem}}article h2{{font-size:1.05rem;margin-top:0}}a{{color:#006a8e;margin-right:1rem}}li{{margin:.55rem 0}}img{{width:100%;height:auto}}.sources a{{display:inline-block;margin:.25rem .6rem .25rem 0}}</style></head>
 <body><h1>ASPIRE run report</h1><p>Non-interpretive inventory of published module outputs and execution provenance.</p>
 {data_accounting_summary(modules_dir)}
+{''.join(skip_sections)}
 <section id="output-inventory"><h2>Output Inventory</h2><p>Published tables and plots organized by analytical module.</p>
 <img src="../plots/module_output_summary.svg" alt="Module output counts"><div class="grid">{''.join(cards)}</div></section>
 {run_details}

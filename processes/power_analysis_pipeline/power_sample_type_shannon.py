@@ -233,6 +233,11 @@ def main():
     count_matrix = wide_df_filtered.values.astype(float)
     patient_ids = metadata[args.patient_col].values
     sample_types = metadata[args.type_col].values
+    if pd.Series(sample_types).nunique() < 2:
+        print("Skipping paired Shannon power: fewer than two eligible sample types.")
+        pd.DataFrame(columns=['n_patients', 'power_any_difference', 'n_simulations']).to_csv(
+            outdir / 'sample_type_shannon_power.tsv', sep='\t', index=False)
+        return
     sample_type_list = np.unique(sample_types)
 
     print(f"Data: {count_matrix.shape[0]} samples, {count_matrix.shape[1]} ASVs")

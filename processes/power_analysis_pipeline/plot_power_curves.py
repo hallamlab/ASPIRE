@@ -349,7 +349,7 @@ def plot_taxonomic_abundance(results_dir: Path, outdir: Path):
     # Load data
     tax_cancer_df = load_tsv_if_nonempty(results_dir / 'taxonomic_abundance_power.tsv')
     tax_stype_df = load_tsv_if_nonempty(results_dir / 'taxonomic_sample_type_power.tsv')
-    if tax_cancer_df is None or tax_stype_df is None:
+    if tax_cancer_df is None:
         raise ValueError("Taxonomic power result tables are missing or empty.")
 
     sample_types = list(dict.fromkeys(tax_cancer_df['sample_type'].dropna().astype(str).tolist()))
@@ -457,6 +457,9 @@ def plot_taxonomic_abundance(results_dir: Path, outdir: Path):
                    bbox_inches='tight', dpi=600)
     print(f"✓ Saved: power_curves_taxonomic_cancer_simple.pdf/svg")
     plt.close()
+
+    if tax_stype_df is None:
+        return
 
     # Sample Type Comparison: separate by tax level
     fig, axes = plt.subplots(1, 2, figsize=(10, 5))

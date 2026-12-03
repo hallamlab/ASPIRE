@@ -2225,6 +2225,8 @@ def main():
         metadata_df = load_table(args.metadata)
         if args.sample_col and args.sample_col not in metadata_df.columns:
             print(f"[WARN] metadata sample column not found: {args.sample_col}")
+    audit = Path("isa_skipped_comparisons.tsv")
+    skipped_groups = set(load_table(str(audit))["comparison"].dropna().astype(str).str.casefold()) if audit.is_file() else set()
     isa_specs = []
     for idx, group_name in enumerate(isa_group_cols, start=1):
         summary_path = summary_by_group.get(group_name)
@@ -2301,6 +2303,7 @@ def main():
             "name": group_name,
             "slug": slug,
             "summary_path": summary_path,
+            "skipped": group_name.casefold() in skipped_groups,
             "palette": group_palette,
             "order": group_order,
             "focus_label": focus_label,
@@ -2327,7 +2330,8 @@ def main():
                 "focus_label": spec["focus_label"],
                 "all_combo_label": spec["all_combo_label"],
                 "palette": spec["palette"],
-                "n_sig_hits": int(spec["sig_hits"].shape[0]) if spec["sig_hits"] is not None else 0,
+                "status": "skipped" if spec["skipped"] else "tested",
+                "n_sig_hits": None if spec["skipped"] else int(len(spec["sig_hits"])),
             }
             for spec in isa_specs
         ],
@@ -2431,7 +2435,7 @@ def main():
     phylum_isa_size_attr = module_isa_spec["score_attr"]
     # Always annotate ISA-module membership, but only override plotting focus when ISA-module mode is requested.
     # This preserves module_best_only behavior unless module_isa_only/module_color_by_isa is enabled.
-    if (not modules_sub.empty) or (not modules_all.empty):
+    if not module_isa_spec["skipped"] and (not modules_sub.empty or not modules_all.empty):
         modules_sub = annotate_modules_with_isa(modules_sub, isa_source_hits, isa_source_palette)
         modules_all = annotate_modules_with_isa(modules_all, isa_source_hits, isa_source_palette)
 
@@ -2522,13 +2526,15 @@ def main():
 
     # Attach attributes (each plot function can use what it needs)
     for spec in isa_specs:
-        add_node_attrs_from_df(G_all, spec["nfeat"], keep_cols)
+        if not spec["skipped"]:
+            add_node_attrs_from_df(G_all, spec["nfeat"], keep_cols)
     add_node_attrs_from_df(G_all, nfeat_abund, keep_cols)
     add_node_attrs_from_df(G_all, nfeat_modules_all, keep_cols)
     add_node_attrs_from_df(G_all, nfeat_mag, keep_cols)
 
     for spec in isa_specs:
-        add_node_attrs_from_df(G_sub, spec["nfeat"], keep_cols)
+        if not spec["skipped"]:
+            add_node_attrs_from_df(G_sub, spec["nfeat"], keep_cols)
     add_node_attrs_from_df(G_sub, nfeat_abund, keep_cols)
     add_node_attrs_from_df(G_sub, nfeat_modules_sub, keep_cols)
     add_node_attrs_from_df(G_sub, nfeat_mag, keep_cols)
@@ -2592,6 +2598,17 @@ def main():
         modes.add("group2_isa_labeled")
     if "type_venn" in modes or "type_venn_labeled" in modes:
         print("[WARN] Venn network modes are deprecated and ignored.")
+
+    for spec in isa_specs:
+        if spec["skipped"]:
+            modes.difference_update(isa_mode_variants(spec["index"]).values())
+            if spec["index"] in (1, 2):
+                alias = "type" if spec["index"] == 1 else "status"
+                modes.difference_update([f"{alias}_isa", f"{alias}_isa_labeled"])
+    if module_isa_spec["skipped"]:
+        modes = {mode for mode in modes if not mode.startswith("phylum_isa")}
+        if args.module_isa_only or args.module_color_by_isa:
+            modes = {mode for mode in modes if not mode.startswith("module_")}
 
     valid_static_modes = {
         "degree_all", "degree_sub",
@@ -3127,6 +3144,7 @@ def main():
             )
 
     # Module overlays
+    module_legend = "ISA-associated modules" if args.module_isa_only or args.module_color_by_isa else "Network modules"
     module_filter_attr = "module_plot_keep" if args.module_isa_only else None
     if "module_sub" in modes:
         if modules_sub.empty:
@@ -3139,8 +3157,8 @@ def main():
                 filter_attr=module_filter_attr,
                 degree_scale=args.degree_scale, edge_width_scale=args.edge_width_scale,
                 label=False,
-                title="SPIEC-EASI Network (POS_SUB)\nNode color: ISA-associated modules | Node size: Degree",
-                legend_title="ISA-associated modules"
+                title=f"SPIEC-EASI Network (POS_SUB)\nNode color: {module_legend} | Node size: Degree",
+                legend_title=module_legend
             )
     if "module_sub_labeled" in modes:
         if modules_sub.empty:
@@ -3153,8 +3171,8 @@ def main():
                 filter_attr=module_filter_attr,
                 degree_scale=args.degree_scale, edge_width_scale=args.edge_width_scale,
                 label=True,
-                title="SPIEC-EASI Network (POS_SUB)\nNode color: ISA-associated modules | Node size: Degree (Labeled)",
-                legend_title="ISA-associated modules"
+                title=f"SPIEC-EASI Network (POS_SUB)\nNode color: {module_legend} | Node size: Degree (Labeled)",
+                legend_title=module_legend
             )
     if "module_all" in modes:
         if modules_all.empty:
@@ -3167,8 +3185,8 @@ def main():
                 filter_attr=module_filter_attr,
                 degree_scale=args.degree_scale, edge_width_scale=args.edge_width_scale,
                 label=False,
-                title="SPIEC-EASI Network (POS_ALL)\nNode color: ISA-associated modules | Node size: Degree",
-                legend_title="ISA-associated modules"
+                title=f"SPIEC-EASI Network (POS_ALL)\nNode color: {module_legend} | Node size: Degree",
+                legend_title=module_legend
             )
     if "module_all_labeled" in modes:
         if modules_all.empty:
@@ -3181,8 +3199,8 @@ def main():
                 filter_attr=module_filter_attr,
                 degree_scale=args.degree_scale, edge_width_scale=args.edge_width_scale,
                 label=True,
-                title="SPIEC-EASI Network (POS_ALL)\nNode color: ISA-associated modules | Node size: Degree (Labeled)",
-                legend_title="ISA-associated modules"
+                title=f"SPIEC-EASI Network (POS_ALL)\nNode color: {module_legend} | Node size: Degree (Labeled)",
+                legend_title=module_legend
             )
 
     if "mag_pair_sub" in modes:

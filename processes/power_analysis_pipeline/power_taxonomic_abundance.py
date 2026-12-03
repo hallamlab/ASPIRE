@@ -551,7 +551,8 @@ def main():
                         break
 
     # Save results
-    results_df = pd.DataFrame(all_results)
+    columns = ['tax_level', 'sample_type', 'scenario', 'n_cancer', 'n_control', 'power', 'sensitivity', 'fdr', 'n_simulations']
+    results_df = pd.DataFrame(all_results, columns=columns)
     outfile = outdir / 'taxonomic_abundance_power.tsv'
     results_df.to_csv(outfile, sep='\t', index=False)
 

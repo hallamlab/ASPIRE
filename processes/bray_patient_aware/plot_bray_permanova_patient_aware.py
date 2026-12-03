@@ -128,7 +128,7 @@ def build_r2_summary(global_type: pd.DataFrame, case_pooled: pd.DataFrame, case_
                 }
             )
 
-    if not case_pooled.empty:
+    if not case_pooled.empty and "R2" in case_pooled.columns:
         row = case_pooled.iloc[0]
         rows.append(
             {

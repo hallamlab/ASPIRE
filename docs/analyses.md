@@ -16,7 +16,7 @@ Outlier methods that cannot produce a valid classification are marked unavailabl
 
 `INDICSPECIES` runs the primary analyses listed in `optional.indicspecies.group_cols` when enabled, preserving the standard outputs such as `Type_Group_indicator_species_summary.tsv` and `Case_indicator_species_summary.tsv`.
 
-Each required primary grouping needs at least two eligible levels after filtering. For a single-specimen-type subset, check the grouping columns before running ISA. A skipped required grouping leaves its expected output files missing and the Nextflow task fails.
+A grouping needs two eligible levels for an indicator test. For a brush-only cohort, ISA writes header-only specimen-type tables and records the reason in `isa_skipped_comparisons.tsv`. Other eligible comparisons, such as case versus control, run normally. The HTML report lists the skipped comparisons. Network figures omit overlays for those comparisons. Topology and abundance views remain available.
 
 Associations spanning every group are removed as non-distinct. A grouping can
 therefore produce a header-only result table, especially in a small test dataset.
@@ -47,6 +47,8 @@ These stratified runs write per-level and pooled tables named like `stratified_C
 `optional.clustermaps` displays ASV profiles with metadata and available indicator annotations. `optional.taxonomy_patient_aware` tests taxonomic abundance, while `optional.lung_status_analysis` handles configured paired comparisons. Both require the corresponding study metadata.
 
 ## Patient-count power
+
+With one specimen type, between-type PERMANOVA, paired Shannon and taxonomic power tables contain headers only. Eligible case–control analyses within that specimen type still run. The HTML report and `power_skipped_comparisons.tsv` identify power analyses with no eligible contrast.
 
 Power analysis resamples patient profiles to estimate detection across patient-count grids. It evaluates the pilot study’s observed effects and configured simulation scenarios; it does not estimate the benefit of additional sequencing depth. Use the [power configuration guidance](CONFIGURATION.md#power-analysis-execution-and-precision) to distinguish simulation precision from biological uncertainty.
 

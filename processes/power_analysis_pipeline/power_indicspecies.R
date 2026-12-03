@@ -955,7 +955,12 @@ count_matrix <- t(asv_mat)
 patient_ids_vec <- meta[[args$`patient-col`]]
 
 # Initialize results
-all_results <- data.frame()
+all_results <- data.frame(
+  grouping_col = character(), subgroup_col = character(), subgroup_level = character(),
+  duleg = logical(), scenario = character(), n_cancer = integer(), n_control = integer(),
+  power = numeric(), sensitivity = numeric(), fdr = numeric(), fdr_conditional = numeric(),
+  n_simulations = integer(), n_perm = integer()
+)
 
 cat("================================================================\n")
 cat("Running power analysis over grouping columns\n")

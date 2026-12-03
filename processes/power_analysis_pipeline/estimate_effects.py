@@ -467,7 +467,9 @@ def taxonomic_effect_sizes(long_df, metadata, tax_level='Phylum',
             'Control_n': len(control_patients)
         })
 
-    return pd.DataFrame(results).sort_values('Cohens_d', key=abs, ascending=False)
+    columns = ['Taxon', 'Cohens_d', 'CI_lower_95', 'CI_upper_95', 'p_value',
+               'Cancer_mean', 'Control_mean', 'Cancer_n', 'Control_n']
+    return pd.DataFrame(results, columns=columns).sort_values('Cohens_d', key=abs, ascending=False)
 
 
 # ======================== Main ========================
@@ -583,13 +585,18 @@ def main():
     cc_groups = case_status[cc_mask]
     cc_patients = patient_ids[cc_mask]
 
-    print(f"  Computing patient-level jackknife (LOPO)...")
-    r2_obs, r2_ci_low, r2_ci_high, r2_p25, r2_p75 = jackknife_permanova_r2_patient_level(
-        cc_count, cc_groups, cc_patients, transform=args.transform)
+    pooled_case_eligible = (
+        len(np.unique(patient_ids[cancer_mask])) >= 2 and
+        len(np.unique(patient_ids[control_mask])) >= 2
+    )
+    if pooled_case_eligible:
+        print(f"  Computing patient-level jackknife (LOPO)...")
+        r2_obs, r2_ci_low, r2_ci_high, r2_p25, r2_p75 = jackknife_permanova_r2_patient_level(
+            cc_count, cc_groups, cc_patients, transform=args.transform)
 
-    print(f"  R² = {r2_obs:.4f} [95% CI: {r2_ci_low:.4f}-{r2_ci_high:.4f}]")
-    print(f"  25th/75th: {r2_p25:.4f}/{r2_p75:.4f}")
-    print("  WARNING: This pools across sample types and may conflate effects!")
+        print(f"  R² = {r2_obs:.4f} [95% CI: {r2_ci_low:.4f}-{r2_ci_high:.4f}]")
+        print(f"  25th/75th: {r2_p25:.4f}/{r2_p75:.4f}")
+        print("  WARNING: This pools across sample types and may conflate effects!")
 
     # Shannon Diversity - STRATIFIED BY SAMPLE TYPE
     print("\n" + "="*60)
@@ -661,15 +668,16 @@ def main():
     cancer_shannon = np.array([patient_shannon[p] for p in cancer_patients if p in patient_shannon])
     control_shannon = np.array([patient_shannon[p] for p in control_patients if p in patient_shannon])
 
-    print(f"  Cancer (n={len(cancer_shannon)}): {cancer_shannon.mean():.3f}±{cancer_shannon.std():.3f}")
-    print(f"  Control (n={len(control_shannon)}): {control_shannon.mean():.3f}±{control_shannon.std():.3f}")
+    if pooled_case_eligible:
+        print(f"  Cancer (n={len(cancer_shannon)}): {cancer_shannon.mean():.3f}±{cancer_shannon.std():.3f}")
+        print(f"  Control (n={len(control_shannon)}): {control_shannon.mean():.3f}±{control_shannon.std():.3f}")
 
-    d_obs, d_ci_low, d_ci_high, d_p25, d_p75 = bootstrap_cohens_d(
-        cancer_shannon, control_shannon, args.n_bootstrap, args.seed)
+        d_obs, d_ci_low, d_ci_high, d_p25, d_p75 = bootstrap_cohens_d(
+            cancer_shannon, control_shannon, args.n_bootstrap, args.seed)
 
-    print(f"  Cohen's d = {d_obs:.4f} [95% CI: {d_ci_low:.4f}-{d_ci_high:.4f}]")
-    print(f"  25th/75th: {d_p25:.4f}/{d_p75:.4f}")
-    print("  WARNING: This pools across sample types and may conflate effects!")
+        print(f"  Cohen's d = {d_obs:.4f} [95% CI: {d_ci_low:.4f}-{d_ci_high:.4f}]")
+        print(f"  25th/75th: {d_p25:.4f}/{d_p75:.4f}")
+        print("  WARNING: This pools across sample types and may conflate effects!")
 
     # ASV stratification
     print("\n" + "="*60)
@@ -718,27 +726,36 @@ def main():
 
     # PERMANOVA R² for sample type differences
     print("\n--- PERMANOVA R² (Sample Type Effect) ---")
-    print(f"  Computing patient × sample_type-level jackknife (LOPO)...")
-    patient_type_counts, patient_type_patients, patient_type_types = aggregate_counts_to_patient_sample_type_level(
-        count_matrix, patient_ids, sample_types
-    )
-    r2_stype_obs, r2_stype_ci_low, r2_stype_ci_high, r2_stype_p25, r2_stype_p75 = jackknife_permanova_r2_patient_level(
-        patient_type_counts, patient_type_types, patient_type_patients, transform=args.transform)
+    if len(sample_type_list) < 2:
+        sample_type_permanova_result = {
+            'comparison': 'Sample_Type_Effect',
+            'sample_types': list(sample_type_list),
+            'status': 'skipped',
+            'reason': 'Fewer than two eligible sample types',
+        }
+        print(sample_type_permanova_result['reason'])
+    else:
+        print(f"  Computing patient × sample_type-level jackknife (LOPO)...")
+        patient_type_counts, patient_type_patients, patient_type_types = aggregate_counts_to_patient_sample_type_level(
+            count_matrix, patient_ids, sample_types
+        )
+        r2_stype_obs, r2_stype_ci_low, r2_stype_ci_high, r2_stype_p25, r2_stype_p75 = jackknife_permanova_r2_patient_level(
+            patient_type_counts, patient_type_types, patient_type_patients, transform=args.transform)
 
-    print(f"  R² = {r2_stype_obs:.4f} [95% CI: {r2_stype_ci_low:.4f}-{r2_stype_ci_high:.4f}]")
-    print(f"  25th/75th: {r2_stype_p25:.4f}/{r2_stype_p75:.4f}")
+        print(f"  R² = {r2_stype_obs:.4f} [95% CI: {r2_stype_ci_low:.4f}-{r2_stype_ci_high:.4f}]")
+        print(f"  25th/75th: {r2_stype_p25:.4f}/{r2_stype_p75:.4f}")
 
-    sample_type_permanova_result = {
-        'comparison': 'Sample_Type_Effect',
-        'n_patient_type_profiles': int(patient_type_counts.shape[0]),
-        'n_patients': int(len(np.unique(patient_type_patients))),
-        'sample_types': list(np.unique(sample_types)),
-        'observed': float(r2_stype_obs),
-        'ci_lower_95': float(r2_stype_ci_low),
-        'ci_upper_95': float(r2_stype_ci_high),
-        'percentile_25': float(r2_stype_p25),
-        'percentile_75': float(r2_stype_p75)
-    }
+        sample_type_permanova_result = {
+            'comparison': 'Sample_Type_Effect',
+            'n_patient_type_profiles': int(patient_type_counts.shape[0]),
+            'n_patients': int(len(np.unique(patient_type_patients))),
+            'sample_types': list(np.unique(sample_types)),
+            'observed': float(r2_stype_obs),
+            'ci_lower_95': float(r2_stype_ci_low),
+            'ci_upper_95': float(r2_stype_ci_high),
+            'percentile_25': float(r2_stype_p25),
+            'percentile_75': float(r2_stype_p75)
+        }
 
     # Shannon diversity by sample type
     print("\n--- Shannon Diversity (Sample Type Comparison) ---")
@@ -807,16 +824,24 @@ def main():
         json.dump(effect_sizes_sample_type, f, indent=2)
 
     # Save pooled (for reference)
-    effect_sizes_pooled = {
-        'PERMANOVA_R2': {'comparison': 'Cancer_vs_Control_pooled', 'observed': float(r2_obs),
-                        'ci_lower_95': float(r2_ci_low), 'ci_upper_95': float(r2_ci_high),
-                        'percentile_25': float(r2_p25), 'percentile_75': float(r2_p75),
-                        'note': 'Pooled across sample types - may conflate effects'},
-        'Shannon_Cohens_d': {'comparison': 'Cancer_vs_Control_pooled', 'observed': float(d_obs),
-                            'ci_lower_95': float(d_ci_low), 'ci_upper_95': float(d_ci_high),
-                            'percentile_25': float(d_p25), 'percentile_75': float(d_p75),
-                            'note': 'Pooled across sample types - may conflate effects'}
-    }
+    if pooled_case_eligible:
+        effect_sizes_pooled = {
+            'PERMANOVA_R2': {'comparison': 'Cancer_vs_Control_pooled', 'observed': float(r2_obs),
+                            'ci_lower_95': float(r2_ci_low), 'ci_upper_95': float(r2_ci_high),
+                            'percentile_25': float(r2_p25), 'percentile_75': float(r2_p75),
+                            'note': 'Pooled across sample types - may conflate effects'},
+            'Shannon_Cohens_d': {'comparison': 'Cancer_vs_Control_pooled', 'observed': float(d_obs),
+                                'ci_lower_95': float(d_ci_low), 'ci_upper_95': float(d_ci_high),
+                                'percentile_25': float(d_p25), 'percentile_75': float(d_p75),
+                                'note': 'Pooled across sample types - may conflate effects'}
+        }
+
+    else:
+        effect_sizes_pooled = {
+            metric: {'comparison': 'Cancer_vs_Control_pooled', 'status': 'skipped',
+                     'reason': 'Fewer than two participants in a case or control group'}
+            for metric in ('PERMANOVA_R2', 'Shannon_Cohens_d')
+        }
 
     with open(outdir / 'observed_effect_sizes_pooled.json', 'w') as f:
         json.dump(effect_sizes_pooled, f, indent=2)

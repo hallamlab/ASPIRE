@@ -7,6 +7,7 @@ Runs all analyses: cancer vs control, sample type comparisons, taxonomic abundan
 """
 
 import argparse
+import csv
 import subprocess
 from pathlib import Path
 import sys
@@ -308,6 +309,28 @@ def main():
     # Summary
     # ========================================================================
 
+    type_reason = "Fewer than two eligible specimen types"
+    case_reason = "No specimen type with eligible case and control groups"
+    result_tables = {
+        "sample_type_permanova": ("sample_type_permanova_power_omnibus.tsv", type_reason),
+        "sample_type_shannon": ("sample_type_shannon_power.tsv", type_reason),
+        "taxonomic_abundance_stype": ("taxonomic_sample_type_power.tsv", type_reason),
+        "cancer_vs_control_permanova": ("permanova_power_stratified.tsv", case_reason),
+        "cancer_vs_control_shannon": ("shannon_power_stratified.tsv", case_reason),
+        "taxonomic_abundance_cancer": ("taxonomic_abundance_power.tsv", case_reason),
+        "isa": ("indicspecies_power_results.tsv", "No eligible indicator contrast"),
+    }
+    with (outdir / "power_skipped_comparisons.tsv").open("w", newline="") as audit:
+        writer = csv.writer(audit, delimiter="\t", lineterminator="\n")
+        writer.writerow(["comparison", "status", "reason"])
+        for analysis in completed.copy():
+            filename, reason = result_tables[analysis]
+            with (outdir / filename).open() as table:
+                if next(csv.DictReader(table, delimiter="\t"), None) is None:
+                    writer.writerow([analysis, "skipped", reason])
+                    print(f"Skipped {analysis}: {reason}")
+                    completed.remove(analysis)
+
     print(f"\n{'='*60}")
     if success:
         print("✓ All power analyses complete!")
@@ -326,7 +349,7 @@ def main():
     if "cancer_vs_control_shannon" in completed:
         print("  - shannon_power_stratified.tsv (Cancer vs Control by sample type)")
     if "sample_type_permanova" in completed:
-        print("  - sample_type_permanova_power.tsv")
+        print("  - sample_type_permanova_power_omnibus.tsv and sample_type_permanova_power_pairwise.tsv")
     if "sample_type_shannon" in completed:
         print("  - sample_type_shannon_power.tsv")
     if "taxonomic_abundance_cancer" in completed:
@@ -334,7 +357,7 @@ def main():
     if "taxonomic_abundance_stype" in completed:
         print("  - taxonomic_sample_type_power.tsv (Sample Type, Phylum + Family)")
     if "isa" in completed:
-        print("  - isa_power_complete.tsv (Cancer vs Control + Sample Type)")
+        print("  - indicspecies_power_results.tsv")
 
     print("="*60)
 

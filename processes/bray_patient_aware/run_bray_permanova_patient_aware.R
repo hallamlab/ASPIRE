@@ -497,40 +497,50 @@ if (!all(rownames(counts_patient) == patient_case$patient_id)) {
 }
 rownames(patient_case) <- patient_case$patient_id
 
-counts_patient_dist <- prepare_dist_input(counts_patient, args$transform)
-dist_patient <- vegdist(counts_patient_dist, method = metric_method)
-adonis_case_pooled <- adonis2(dist_patient ~ case_status,
-                              data = patient_case,
-                              permutations = args$permutations,
-                              by = "margin")
+dist_patient <- NULL
+case_pooled_dist_long <- data.frame(id1 = character(), id2 = character(), bray = numeric(),
+                                    case_status_1 = character(), case_status_2 = character(), group_pair = character())
+if (nrow(patient_case) >= 2) {
+  counts_patient_dist <- prepare_dist_input(counts_patient, args$transform)
+  dist_patient <- vegdist(counts_patient_dist, method = metric_method)
+  case_pooled_dist_long <- dist_to_long(
+    dist_patient,
+    patient_case %>% distinct(patient_id, case_status),
+    key_col = "patient_id",
+    vars = c("case_status")
+  ) %>%
+    mutate(
+      group_pair = ifelse(
+        case_status_1 == case_status_2,
+        paste0(case_status_1, "-", case_status_2),
+        "Cancer-Control"
+      )
+    )
 
-case_pooled_df <- extract_adonis_term(
-  adonis_case_pooled,
-  term = "case_status",
-  model_label = "case_status_patient_pooled",
-  extra_cols = list(
-    n_patients = nrow(patient_case),
-    n_cancer = sum(patient_case$case_status == "Cancer"),
-    n_control = sum(patient_case$case_status == "Control")
+}
+if (length(unique(patient_case$case_status)) >= 2 && nrow(patient_case) > 2) {
+  adonis_case_pooled <- adonis2(dist_patient ~ case_status,
+                                data = patient_case,
+                                permutations = args$permutations,
+                                by = "margin")
+
+  case_pooled_df <- extract_adonis_term(
+    adonis_case_pooled,
+    term = "case_status",
+    model_label = "case_status_patient_pooled",
+    extra_cols = list(
+      n_patients = nrow(patient_case),
+      n_cancer = sum(patient_case$case_status == "Cancer"),
+      n_control = sum(patient_case$case_status == "Control")
+    )
   )
-)
+} else {
+  case_pooled_df <- data.frame(model = "case_status_patient_pooled", status = "skipped",
+                               reason = "Insufficient patient groups for case-control PERMANOVA")
+}
 write.table(case_pooled_df,
             file = file.path(args$outdir, "bray_permanova_case_patient_pooled.tsv"),
             sep = "\t", quote = FALSE, row.names = FALSE)
-
-case_pooled_dist_long <- dist_to_long(
-  dist_patient,
-  patient_case %>% distinct(patient_id, case_status),
-  key_col = "patient_id",
-  vars = c("case_status")
-) %>%
-  mutate(
-    group_pair = ifelse(
-      case_status_1 == case_status_2,
-      paste0(case_status_1, "-", case_status_2),
-      "Cancer-Control"
-    )
-  )
 
 write.table(case_pooled_dist_long,
             file = file.path(args$outdir, "bray_case_patient_pairdist.tsv"),
@@ -593,7 +603,7 @@ for (stype in sort(unique(pt_meta$sample_type))) {
   case_by_type_dist[[stype]] <- dlong
 }
 
-case_by_type_df <- bind_rows(case_by_type)
+case_by_type_df <- if (length(case_by_type)) bind_rows(case_by_type) else tibble(sample_type = character(), R2 = numeric(), p_value = numeric())
 if (nrow(case_by_type_df) > 0) {
   case_by_type_df$q_value <- p.adjust(case_by_type_df$p_value, method = "BH")
 }
@@ -601,7 +611,7 @@ write.table(case_by_type_df,
             file = file.path(args$outdir, "bray_permanova_case_by_sample_type.tsv"),
             sep = "\t", quote = FALSE, row.names = FALSE)
 
-case_by_type_dist_df <- bind_rows(case_by_type_dist)
+case_by_type_dist_df <- if (length(case_by_type_dist)) bind_rows(case_by_type_dist) else tibble(sample_type = character(), group_pair = character(), bray = numeric())
 write.table(case_by_type_dist_df,
             file = file.path(args$outdir, "bray_case_by_sample_type_pairdist.tsv"),
             sep = "\t", quote = FALSE, row.names = FALSE)

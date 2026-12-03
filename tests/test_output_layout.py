@@ -69,6 +69,10 @@ class OutputLayoutTest(unittest.TestCase):
             self.write(staging, "taxonomy/ASV_taxonomy.tsv")
             self.write(staging, "taxonomy_patient_aware/cancer_control_taxa.tsv")
             self.write(staging, "indicspecies/Type_Group_indicator_species.tsv")
+            self.write(staging, "indicspecies/isa_skipped_comparisons.tsv",
+                       "comparison\tstatus\treason\ntype_group\tskipped\t<2 eligible groups\n")
+            self.write(staging, "power_analysis/results/power_skipped_comparisons.tsv",
+                       "comparison\tstatus\treason\nsample_type_shannon\tskipped\tOne specimen type\n")
             self.write(staging, "indicspecies/plots/indicator_summary.svg", "<svg/>\n")
             self.write(staging, "diversity/shannon.tsv")
             self.write(staging, "diversity/alpha.svg", "<svg/>\n")
@@ -124,6 +128,10 @@ class OutputLayoutTest(unittest.TestCase):
             self.assertIn("Non-interpretive inventory", report)
             self.assertIn("Data Accounting Summary", report)
             self.assertIn("Samples analyzed", report)
+            self.assertIn("Skipped power comparisons", report)
+            self.assertIn("sample_type_shannon: One specimen type", report)
+            self.assertIn("Skipped indicator comparisons", report)
+            self.assertIn("type_group: &lt;2 eligible groups", report)
             self.assertIn("Participants", report)
             self.assertIn("ASVs retained", report)
             self.assertIn("Input read records", report)

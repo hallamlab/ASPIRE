@@ -399,6 +399,9 @@ def main():
                 f"No overlapping samples between long-format metadata and {tax_level} taxonomic table after sample-ID normalization."
             )
         metadata = metadata.loc[sample_ids]
+        if metadata[args.type_col].nunique() < 2:
+            print(f"Skipping {tax_level} between-type power: fewer than two eligible sample types.")
+            continue
         tax_wide = tax_wide.loc[sample_ids]
 
         sample_rel = pd.DataFrame(
@@ -457,7 +460,7 @@ def main():
                 break
 
     # Save results
-    results_df = pd.DataFrame(all_results)
+    results_df = pd.DataFrame(all_results, columns=['tax_level', 'comparison', 'n_patients', 'power', 'n_simulations'])
     outfile = outdir / 'taxonomic_sample_type_power.tsv'
     results_df.to_csv(outfile, sep='\t', index=False)
 

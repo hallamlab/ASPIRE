@@ -769,6 +769,7 @@ if( !indicspeciesScriptFile.exists() ) {
     exit 1, "run_indicspecies.R not found in project directory"
 }
 def indicspeciesScriptPath = indicspeciesScriptFile.canonicalPath
+def indicspeciesScriptHash = fileMd5(indicspeciesScriptFile)
 def plotIndicspeciesScriptFile = new File("${projectDir}/processes/indicspecies_plots/plot_indicspecies.py")
 if( !plotIndicspeciesScriptFile.exists() ) {
     exit 1, "plot_indicspecies.py not found in project directory"
@@ -800,6 +801,7 @@ if( !graphNetworkScriptFile.exists() ) {
     exit 1, "graph_network.py not found in project directory"
 }
 def graphNetworkScriptPath = graphNetworkScriptFile.canonicalPath
+def graphNetworkScriptHash = fileMd5(graphNetworkScriptFile)
 def networkTopologyScriptFile = new File("${projectDir}/processes/network_topology/network_topology_stats.py")
 if( !networkTopologyScriptFile.exists() ) {
     exit 1, "network_topology_stats.py not found in project directory"
@@ -836,6 +838,9 @@ if( !powerAnalysisScriptFile.exists() ) {
     exit 1, "run_power_analysis_pipeline.sh not found in project directory"
 }
 def powerAnalysisScriptPath = powerAnalysisScriptFile.canonicalPath
+def powerAnalysisScriptHash = powerAnalysisScriptFile.parentFile.listFiles()
+    .findAll { it.name.endsWith('.py') || it.name.endsWith('.sh') || it.name.endsWith('.R') }
+    .sort { it.name }.collect { fileMd5(it) }.join(':')
 def brayPatientAwareScriptFile = new File("${projectDir}/processes/bray_patient_aware/run_bray_permanova_patient_aware.R")
 if( !brayPatientAwareScriptFile.exists() ) {
     exit 1, "run_bray_permanova_patient_aware.R not found in project directory"
@@ -846,6 +851,7 @@ if( !plotBrayPatientAwareScriptFile.exists() ) {
     exit 1, "plot_bray_permanova_patient_aware.py not found in project directory"
 }
 def plotBrayPatientAwareScriptPath = plotBrayPatientAwareScriptFile.canonicalPath
+def brayPatientAwareHash = [brayPatientAwareScriptFile, plotBrayPatientAwareScriptFile].collect { fileMd5(it) }.join(':')
 def taxonomicAbundanceObservedScriptFile = new File("${projectDir}/processes/taxonomy_patient_aware/run_taxonomic_abundance_analysis.py")
 if( !taxonomicAbundanceObservedScriptFile.exists() ) {
     exit 1, "run_taxonomic_abundance_analysis.py not found in project directory"
@@ -4753,6 +4759,7 @@ cmd=(
   --sub-dir "${metadataPlotsSubDir}"
   --metadata "${metadataPlotsMetadataPath}"
   --taxonomy "${taxonomy_table}"
+  --fastq-stats "${fastq_stats}"
   --asv-micro "${asv_micro}"
   --asv-mito "${asv_mito}"
   --sample-id-col "${metadataPlotsSampleCol}"
@@ -5498,6 +5505,7 @@ if [[ "${diversityPatientAwareEnabledFlag}" == "1" ]]; then
     DIVERSITY_PATIENT_AWARE_ARGS+=(--require-complete-types)
   fi
 
+  # Participant-aware diversity: ${brayPatientAwareHash}
   Rscript "${brayPatientAwareScriptPath}" \\
     --data-wide "${asv_counts}" \\
     --data-long "${metadata_table}" \\
@@ -5552,14 +5560,15 @@ process INDICSPECIES {
     def indicspeciesStratifiedArg = indicspeciesStratifiedSpecsArg ? """  --stratified-isa "${indicspeciesStratifiedSpecsArg}" \\\n""" : ''
     def isaSummarySuffix = indicspeciesUseDuleg ? '_indicator_species_DULEG_summary.tsv' : '_indicator_species_summary.tsv'
     def isaResultsSuffix = indicspeciesUseDuleg ? '_indicator_species_DULEG_results.tsv' : '_indicator_species_results.tsv'
-    def group1SummaryPath = "${indicspeciesOutputDirAbs}/${indicspeciesGroup1}${isaSummarySuffix}"
-    def group2SummaryPath = "${indicspeciesOutputDirAbs}/${indicspeciesGroup2}${isaSummarySuffix}"
-    def group1ResultsPath = "${indicspeciesOutputDirAbs}/${indicspeciesGroup1}${isaResultsSuffix}"
-    def group2ResultsPath = "${indicspeciesOutputDirAbs}/${indicspeciesGroup2}${isaResultsSuffix}"
+    def group1SummaryPath = "indicspecies/${indicspeciesGroup1}${isaSummarySuffix}"
+    def group2SummaryPath = "indicspecies/${indicspeciesGroup2}${isaSummarySuffix}"
+    def group1ResultsPath = "indicspecies/${indicspeciesGroup1}${isaResultsSuffix}"
+    def group2ResultsPath = "indicspecies/${indicspeciesGroup2}${isaResultsSuffix}"
     """
 set -euo pipefail
 mkdir -p "${indicspeciesOutputDirAbs}"
 
+# ISA implementation: ${indicspeciesScriptHash}
 Rscript "${indicspeciesScriptPath}" \\
   --asv "${asv_counts}" \\
   --meta "${metadata_table}" \\
@@ -5569,10 +5578,11 @@ ${indicspeciesBlockArg}${indicspeciesStratifiedArg}  --perms ${indicspeciesPerms
   --seed ${indicspeciesSeed} \\
   --q-threshold ${indicspeciesQThreshold} \\
   --min-n ${indicspeciesMinN} \\
-  --outdir "${outputDir}"
+  --outdir "."
 
 python - <<'PY'
 from pathlib import Path
+import shutil
 import sys
 
 group1_summary = Path("${group1SummaryPath}")
@@ -5589,12 +5599,14 @@ if missing:
 
 tables_dir = Path("indicspecies_tables")
 tables_dir.mkdir(parents=True, exist_ok=True)
-all_tables = sorted(Path("${indicspeciesOutputDirAbs}").glob("*_indicator_species*.tsv"))
+all_tables = sorted(Path("indicspecies").glob("*_indicator_species*.tsv"))
 if not all_tables:
     print("No indicspecies tables were generated in ${indicspeciesOutputDirAbs}", file=sys.stderr)
     raise SystemExit(1)
 
+all_tables.append(Path("indicspecies/isa_skipped_comparisons.tsv"))
 for src in all_tables:
+    shutil.copy2(src, Path("${indicspeciesOutputDirAbs}") / src.name)
     dst = tables_dir / src.name
     if dst.exists() or dst.is_symlink():
         dst.unlink()
@@ -5641,6 +5653,7 @@ mkdir -p "${indicspeciesPlotOutputDirAbs}"
 
 python - <<'PY'
 from pathlib import Path
+import csv
 import itertools
 import json
 import re
@@ -5662,6 +5675,8 @@ order_cfg = json.loads(r'''${indicspeciesGroupOrderJson}''')
 focus_cfg = json.loads(r'''${indicspeciesFocusLabelJson}''')
 label_focused_asvs = ${indicspeciesLabelFocusedAsvs ? 'True' : 'False'}
 
+with Path("isa_skipped_comparisons.tsv").open() as audit:
+    skipped_groups = {row["comparison"].casefold() for row in csv.DictReader(audit, delimiter="\t")}
 summary_files = sorted(Path(".").glob("*_indicator_species*_summary.tsv"))
 if len(summary_files) < 2:
     print(
@@ -5766,6 +5781,8 @@ for g1_file, g2_file in pair_iter:
         "--outdir",
         str(pair_out),
     ]
+    if g1_name.casefold() in skipped_groups or g2_name.casefold() in skipped_groups:
+        cmd.append("--skip-combined")
     if metadata_path and metadata_path.is_file():
         cmd.extend(["--metadata", str(metadata_path)])
         if has_meta_col(metadata_path, g1_name):
@@ -6105,6 +6122,7 @@ process GROUP_POWER_ANALYSIS {
     def keepContralateralFlag = powerAnalysisKeepContralateralInCancer ? '1' : '0'
     """
 set -euo pipefail
+# Power implementation: ${powerAnalysisScriptHash}
 mkdir -p "${powerAnalysisOutputDirAbs}"
 
 SUMMARY_INPUT_DIR="power_analysis_inputs"
@@ -6441,21 +6459,26 @@ if [[ -z "\${ISA_SOURCE_DIR}" && "${indicspeciesReadyFlag}" == "1" && -d "${indi
 fi
 
 if [[ -z "\${ISA_RESOLVED}" && -n "\${ISA_SOURCE_DIR}" ]]; then
-  IFS=',' read -r -a ISA_CANDIDATES <<< "${isaAutoCandidatesCsv}"
-  for isa_name in "\${ISA_CANDIDATES[@]}"; do
-    [[ -n "\${isa_name}" ]] || continue
-    if [[ -f "\${ISA_SOURCE_DIR}/\${isa_name}" ]]; then
-      ISA_RESOLVED="\${ISA_SOURCE_DIR}/\${isa_name}"
-      break
-    fi
-  done
+  ISA_RESOLVED=\$(python - "\${ISA_SOURCE_DIR}" "${isaAutoCandidatesCsv}" <<'PYTHON'
+import csv
+import sys
+from pathlib import Path
 
-  if [[ -z "\${ISA_RESOLVED}" ]]; then
-    first_summary=\$(find "\${ISA_SOURCE_DIR}" -maxdepth 1 -type f -name '*_indicator_species*_summary.tsv' | sort | head -n 1 || true)
-    if [[ -n "\${first_summary}" ]]; then
-      ISA_RESOLVED="\${first_summary}"
-    fi
-  fi
+source = Path(sys.argv[1])
+audit = source / "isa_skipped_comparisons.tsv"
+skipped = set()
+if audit.is_file():
+    with audit.open() as handle:
+        skipped = {row["comparison"].casefold() for row in csv.DictReader(handle, delimiter="\t")}
+preferred = [source / name for name in sys.argv[2].split(",") if name]
+for candidate in preferred + sorted(source.glob("*_indicator_species*_summary.tsv")):
+    group = candidate.name.split("_indicator_species", 1)[0].casefold()
+    if candidate.is_file() and group not in skipped:
+        print(candidate)
+        break
+PYTHON
+)
+
 fi
 
 if [[ -n "\${ISA_RESOLVED}" ]]; then
@@ -6707,6 +6730,7 @@ process GRAPH_NETWORK {
 set -euo pipefail
 mkdir -p "${spieceasiOutputDirAbs}"
 
+# Network rendering: ${graphNetworkScriptHash}
 python "${graphNetworkScriptPath}" \\
   --data-dir "${outputDir}" \\
   --outdir "${spieceasiOutputDirAbs}" \\

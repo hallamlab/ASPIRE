@@ -895,6 +895,8 @@ def main():
     ap = argparse.ArgumentParser(
         description="Refactored ISA plotting pipeline (indicspecies -> tidy tables + figures)."
     )
+    ap.add_argument("--skip-combined", action="store_true",
+                    help="Omit joint results when a grouping was ineligible for testing.")
     ap.add_argument("--group1-results", type=Path, required=True,
                     help="indicspecies summary table for the first grouping (TSV; must include q.value).")
     ap.add_argument("--group2-results", type=Path, required=True,
@@ -1385,30 +1387,6 @@ def main():
             label_mask_col="__focus_group2__" if args.label_focused_asvs else None,
             layout_df=group2_layout_all,
         )
-    # ---- Combined tables/plots: join group1 + group2 on ASV ----
-    combined = pd.merge(group1_sig[["ASV_ID", "group1_stat", "group1_p_value", "group1_q_value", "group1_log_q",
-                                    "group1_significance", "group1_label", "group1_color"]],
-                        group2_sig[["ASV_ID", "group2_stat", "group2_p_value", "group2_q_value", "group2_log_q",
-                                    "group2_significance", "group2_label"]],
-                        on="ASV_ID", how="outer")
-    combined.to_csv(outdir / f"{group1_stub}_{group2_stub}_ISA_results.tsv", sep="\t", index=False)
-    combined_plot = drop_all_group_rows(combined, "group1_label", group1_all_label)
-    combined_plot = drop_all_group_rows(combined_plot, "group2_label", group2_all_label)
-    combined_layout_all = compute_plot_layout(combined_plot, x_col="group2_stat", y_col="group2_log_q")
-
-    plot_p_vs_stat_no_overlap(
-        combined_plot,
-        outdir / "Combined_ISA_plot.svg",
-        x_col="group2_stat", y_col="group2_log_q",
-        hue_col="group1_label", style_col="group2_label",
-        hue_order=group1_order_all if group1_order_all else None,
-        style_order=group2_order_all if group2_order_all else None,
-        color_palette=group1_palette_all, marker_dict=group2_markers_plot,
-        legend_color_title=group1_title, legend_marker_title=group2_title,
-        plot_size_in=(args.plot_width, args.plot_height),
-        layout_df=combined_layout_all,
-    )
-
     # ---- Phylum-colored variants (if taxonomy provided) ----
     if tax_df is not None:
         # For Type ISA
@@ -1419,7 +1397,7 @@ def main():
             group1_tax_plot["Phylum"].fillna("not_indicator").astype(str),
             "not_indicator"
         )
-        phyla = sorted(tax_df.loc[tax_df.index.isin(combined["ASV_ID"]), "Phylum"].dropna().unique())
+        phyla = sorted(tax_df.loc[tax_df.index.isin(pd.concat([group1_sig["ASV_ID"], group2_sig["ASV_ID"]])), "Phylum"].dropna().unique())
         phyl_pal = {p: c for p, c in zip(phyla, sns.color_palette('tab20', len(phyla)).as_hex())}
         phyl_pal["not_indicator"] = "lightgray"
         group1_tax.to_csv(outdir / f"{group1_stub}_ISA_with_taxonomy.tsv", sep="\t", index=False)
@@ -1444,6 +1422,34 @@ def main():
             layout_df=group1_layout_all,
         )
 
+    if args.skip_combined:
+        return
+
+    # ---- Combined tables/plots: join group1 + group2 on ASV ----
+    combined = pd.merge(group1_sig[["ASV_ID", "group1_stat", "group1_p_value", "group1_q_value", "group1_log_q",
+                                    "group1_significance", "group1_label", "group1_color"]],
+                        group2_sig[["ASV_ID", "group2_stat", "group2_p_value", "group2_q_value", "group2_log_q",
+                                    "group2_significance", "group2_label"]],
+                        on="ASV_ID", how="outer")
+    combined.to_csv(outdir / f"{group1_stub}_{group2_stub}_ISA_results.tsv", sep="\t", index=False)
+    combined_plot = drop_all_group_rows(combined, "group1_label", group1_all_label)
+    combined_plot = drop_all_group_rows(combined_plot, "group2_label", group2_all_label)
+    combined_layout_all = compute_plot_layout(combined_plot, x_col="group2_stat", y_col="group2_log_q")
+
+    plot_p_vs_stat_no_overlap(
+        combined_plot,
+        outdir / "Combined_ISA_plot.svg",
+        x_col="group2_stat", y_col="group2_log_q",
+        hue_col="group1_label", style_col="group2_label",
+        hue_order=group1_order_all if group1_order_all else None,
+        style_order=group2_order_all if group2_order_all else None,
+        color_palette=group1_palette_all, marker_dict=group2_markers_plot,
+        legend_color_title=group1_title, legend_marker_title=group2_title,
+        plot_size_in=(args.plot_width, args.plot_height),
+        layout_df=combined_layout_all,
+    )
+
+    if tax_df is not None:
         # Combined + taxonomy
         comb_tax = combined.merge(tax_df, left_on="ASV_ID", right_index=True, how="left")
         comb_tax_plot = drop_all_group_rows(comb_tax, "group1_label", group1_all_label)

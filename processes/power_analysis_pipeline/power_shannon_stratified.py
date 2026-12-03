@@ -315,6 +315,9 @@ def main():
         )
 
         print(f"Data: {st_counts.shape[0]} samples, {len(np.unique(st_patients))} patients")
+        if not np.any(st_case == 'Cancer') or not np.isin(st_case, ['Control', 'Non-Cancer']).any():
+            print("Skipping case-control power: a comparison group is absent.")
+            continue
 
         for scenario in scenarios:
             print(f"\nScenario: {scenario['name']}")
@@ -356,7 +359,8 @@ def main():
                     print(f"  → Power ≥ 0.995 reached. Skipping larger sample sizes for this scenario.")
                     break
 
-    results_df = pd.DataFrame(all_results)
+    columns = ['Sample_type', 'Scenario', 'n_cancer', 'n_control', 'Power', 'Mean_rank_biserial', 'effect_CI_lower', 'effect_CI_upper']
+    results_df = pd.DataFrame(all_results, columns=columns)
     results_df.to_csv(outdir / 'shannon_power_stratified.tsv', sep='\t', index=False)
 
     print(f"\n{'='*60}")

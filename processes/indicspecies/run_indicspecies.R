@@ -206,8 +206,8 @@ if ("status" %in% group_specs && !("type_group" %in% group_cols)) {
 
 required_cols <- c(opt$`sample-col`, group_cols, stratified_cols)
 if ("status" %in% group_specs) {
-  # Status ISA aggregates within patient before testing between-status differences.
-  required_cols <- c(required_cols, opt$`patient-col`)
+  # Status ISA aggregates within each specimen type and patient.
+  required_cols <- c(required_cols, "type_group", opt$`patient-col`)
 }
 if (length(stratified_specs) > 0) {
   # Stratified ISA aggregates replicate samples to the patient level when possible.
@@ -381,6 +381,20 @@ write_tables <- function(df_sign_only, df_full, base) {
   }
 }
 
+# A skipped contrast has a readable schema but no tested features or p-values.
+skipped <- tibble(comparison = character(), status = character(), reason = character())
+skip_comparison <- function(base, reason, type_alias = FALSE) {
+  skipped <<- add_row(skipped, comparison = base, status = "skipped", reason = reason)
+  message("Skipping ", base, ": ", reason)
+  results <- tibble(ASV = character(), index = integer(), stat = numeric(), p.value = numeric())
+  summary <- mutate(results, q.value = numeric(), significant = logical())
+  names <- if (type_alias) unique(c(base, "Type_Group")) else base
+  for (name in names) {
+    write_tables(results, summary, paste0(name, "_indicator_species"))
+    write_tables(results, summary, paste0(name, "_indicator_species_DULEG"))
+  }
+}
+
 # Convert each sample to relative abundance, then average within groups.
 aggregate_mean_relative <- function(X_samples_by_features, group_ids) {
   stopifnot(nrow(X_samples_by_features) == length(group_ids))
@@ -429,7 +443,7 @@ for (gcol in group_specs) {
   gcol_slug <- make_group_slug(gcol)
 
   if (all(is.na(grouping))) {
-    warning("Skipping grouping spec '", gcol, "' (all values are NA after combining columns).")
+    skip_comparison(gcol_slug, "No nonmissing group labels", tolower(gcol) == "type_group")
     next
   }
 
@@ -456,7 +470,7 @@ for (gcol in group_specs) {
   }
 
   if (length(unique(grouping)) < 2) {
-    warning("Grouping column '", gcol, "' has <2 groups after filtering; skipping.")
+    skip_comparison(gcol_slug, "Fewer than two eligible groups after filtering", tolower(gcol) == "type_group")
     next
   }
 
@@ -481,6 +495,8 @@ for (gcol in group_specs) {
     site_levels <- site_levels[!is.na(site_levels)]
 
     for (site in site_levels) {
+      site_slug <- gsub("[^A-Za-z0-9]+", "_", site)
+      site_base <- paste0("status_", site_slug)
       site_mask <- as.character(meta_keep$type_group) == site
       X_site <- X[site_mask, , drop = FALSE]
       meta_site <- meta_keep[site_mask, , drop = FALSE]
@@ -507,7 +523,7 @@ for (gcol in group_specs) {
       grouping_site <- droplevels(as.factor(meta_site[[gcol]]))
 
       if (length(unique(grouping_site)) < 2) {
-        warning("Skipping status ISA for type_group='", site, "' (<2 status groups).")
+        skip_comparison(site_base, "Fewer than two status groups")
         next
       }
 
@@ -521,7 +537,7 @@ for (gcol in group_specs) {
       }
 
       if (length(unique(grouping_site)) < 2) {
-        warning("Skipping status ISA for type_group='", site, "' after min-n filtering.")
+        skip_comparison(site_base, "Fewer than two eligible status groups after filtering")
         next
       }
 
@@ -539,7 +555,7 @@ for (gcol in group_specs) {
       grouping_pat <- droplevels(factor(status_vec))
 
       if (length(unique(grouping_pat)) < 2) {
-        warning("Skipping status ISA for type_group='", site, "' after patient aggregation.")
+        skip_comparison(site_base, "Fewer than two status groups after participant aggregation")
         next
       }
 
@@ -548,7 +564,6 @@ for (gcol in group_specs) {
       fit1 <- run_indics(X_pat, grouping_pat, perms = opt$perms, duleg = FALSE, patient_blocks = NULL)
       res1_sign <- as.data.frame(fit1$sign) %>% rownames_to_column("ASV")
       res1_full <- summarize_multipatt(fit1)
-      site_slug <- gsub("[^A-Za-z0-9]+", "_", site)
       write_tables(res1_sign, res1_full, paste0("status_", site_slug, "_indicator_species"))
 
       pooled_status_sign[[length(pooled_status_sign) + 1]] <- res1_sign %>% mutate(type_group = site)
@@ -586,7 +601,7 @@ for (gcol in group_specs) {
           grouping_site_nc <- droplevels(as.factor(meta_site_nc[[gcol]]))
 
           if (length(unique(grouping_site_nc)) < 2) {
-            warning("Skipping Lung Brush no-contralateral status ISA (<2 status groups after filtering).")
+            skip_comparison(paste0(site_base, "_no_contralateral"), "Fewer than two status groups after exclusion")
           } else {
             tab_site_nc <- table(grouping_site_nc)
             small_site_nc <- names(tab_site_nc[tab_site_nc < opt$`min-n`])
@@ -598,7 +613,7 @@ for (gcol in group_specs) {
             }
 
             if (length(unique(grouping_site_nc)) < 2) {
-              warning("Skipping Lung Brush no-contralateral status ISA after min-n filtering.")
+              skip_comparison(paste0(site_base, "_no_contralateral"), "Fewer than two eligible status groups after filtering")
             } else {
               X_pat_nc <- aggregate_mean_relative(X_site_nc, meta_site_nc[[opt$`patient-col`]])
               X_pat_nc <- apply_matrix_transform(X_pat_nc, opt$transform)
@@ -616,7 +631,7 @@ for (gcol in group_specs) {
               grouping_pat_nc <- droplevels(factor(status_vec_nc))
 
               if (length(unique(grouping_pat_nc)) < 2) {
-                warning("Skipping Lung Brush no-contralateral status ISA after patient aggregation.")
+                skip_comparison(paste0(site_base, "_no_contralateral"), "Fewer than two status groups after participant aggregation")
               } else {
                 message("Running multipatt for 'status' within type_group='", site,
                         "' excluding contralateral cancer samples (general multipatt, duleg=FALSE) …")
@@ -647,7 +662,9 @@ for (gcol in group_specs) {
     }
 
     # Emit legacy pooled files expected by existing ASPIRE plotting workflows.
-    if (length(pooled_status_sign) > 0) {
+    if (length(pooled_status_sign) == 0) {
+      skip_comparison("status", "No sample type supports a within-type status comparison")
+    } else {
       write_tables(bind_rows(pooled_status_sign), bind_rows(pooled_status_full), "status_indicator_species")
     }
     if (length(pooled_status_sign_duleg) > 0) {
@@ -716,7 +733,7 @@ for (gcol in group_specs) {
         pull(patient_id___)
 
       if (length(keep_patients) == 0) {
-        warning("No patients have all sample types for '", gcol, "'; skipping.")
+        skip_comparison(gcol_slug, "No participants have all required sample types", TRUE)
         next
       }
 
@@ -743,7 +760,7 @@ for (gcol in group_specs) {
     }
 
     if (length(unique(grouping_for_isa)) < 2) {
-      warning("Grouping column '", gcol, "' has <2 block-level groups after aggregation; skipping.")
+      skip_comparison(gcol_slug, "Fewer than two groups after block aggregation", tolower(gcol) == "type_group")
       next
     }
   }
@@ -794,10 +811,10 @@ for (spec in stratified_specs) {
   pooled_full_duleg <- list()
 
   for (within_value in within_levels) {
+    comparison <- paste("stratified", group_slug, "within", within_slug, make_group_slug(within_value), sep = "_")
     site_mask <- !is.na(meta[[within_col]]) & as.character(meta[[within_col]]) == as.character(within_value)
     if (!any(site_mask)) {
-      warning("Skipping stratified ISA for ", group_col, " within ", within_col,
-              "='", within_value, "': no matching samples.")
+      skip_comparison(comparison, "No matching samples")
       next
     }
 
@@ -823,8 +840,7 @@ for (spec in stratified_specs) {
     }
 
     if (length(unique(grouping_site)) < 2) {
-      warning("Skipping stratified ISA for ", group_col, " within ", within_col,
-              "='", within_value, "' (<2 groups after filtering).")
+      skip_comparison(comparison, "Fewer than two eligible groups after filtering")
       next
     }
 
@@ -869,8 +885,7 @@ for (spec in stratified_specs) {
     }
 
     if (length(unique(grouping_for_isa)) < 2) {
-      warning("Skipping stratified ISA for ", group_col, " within ", within_col,
-              "='", within_value, "' after patient aggregation.")
+      skip_comparison(comparison, "Fewer than two groups after participant aggregation")
       next
     }
 
@@ -910,11 +925,15 @@ for (spec in stratified_specs) {
     pooled_full_duleg[[length(pooled_full_duleg) + 1]] <- res2_full
   }
 
-  if (length(pooled_sign) > 0) {
+  if (length(pooled_sign) == 0) {
+    skip_comparison(paste("stratified", group_slug, "within", within_slug, sep = "_"),
+                    "No eligible stratum for this comparison")
+  } else {
     pooled_base <- paste0("stratified_", group_slug, "_within_", within_slug, "_indicator_species")
     write_tables(bind_rows(pooled_sign), bind_rows(pooled_full), pooled_base)
     write_tables(bind_rows(pooled_sign_duleg), bind_rows(pooled_full_duleg), paste0(pooled_base, "_DULEG"))
   }
 }
 
+write_tsv(skipped, file.path(outdir, "isa_skipped_comparisons.tsv"))
 message("Done. Results in: ", outdir)
