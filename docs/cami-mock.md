@@ -1,6 +1,6 @@
 # From airway reads to patient-level associations
 
-Can a respiratory microbiome workflow recover signals planted in a community with repeated sampling, skin controls and extraction blanks? In this vignette you will process paired V4 reads, follow the controls through filtering, and explore which microbial and chemical associations survive patient-level analysis. The final worked example follows an airway indicator ASV from its site assignment to its association with acetone across 50 synthetic patients.
+Can a respiratory microbiome workflow recover signals planted in a community with repeated sampling, skin controls and extraction blanks? In this vignette you will process paired V4 reads, follow the controls through filtering, and explore which microbial and chemical associations survive patient-level analysis. The final worked example follows an airway indicator ASV from its site assignment to its association with dimethyl sulfide across 50 synthetic patients.
 
 ```{contents} In this vignette
 :local:
@@ -381,21 +381,21 @@ Cross-check the validator’s `indicator_analysis`, `voc_correlation`, `network_
 
 ## Pair an indicator ASV with a VOC across patients
 
-**Do patients with more of an airway-associated ASV also have higher acetone?** Start with the site ISA table, then match sequencing and chemistry by library ID. ASPIRE averages the matched observations for each patient before testing the association across patients. The two airway sides remain separate in the earlier lung-side contrast. Here each patient contributes one point, including patients with zero observed abundance.
+**Do patients with more of an airway-associated ASV also have higher dimethyl sulfide (DMS)?** DMS is a naturally occurring sulfur compound. Mochalski and colleagues detected it in the blood and exhaled breath of all 28 healthy volunteers they studied. The mock includes a simulated DMS measurement for each matched library, expressed in synthetic units. [Human blood and breath study](https://doi.org/10.1039/C3AN36756H)
 
-![Mean ASV295 abundance versus acetone, one point per synthetic patient](assets/vignette/patient-isa-acetone.svg)
+![Mean ASV32 relative abundance versus dimethyl sulfide, one point per synthetic patient](assets/vignette/patient-isa-dimethyl-sulfide.svg)
 
-1. **Establish the indicator.** In `modules/indicator_analysis/tables/Type_Group_indicator_species_summary.tsv`, ASV295 (*Massilia*) has an airway-only assignment, indicator statistic 0.775 and adjusted p = 0.00127. That answers which site it characterizes.
-2. **Read the patient points.** ASV295 occurred in 30 of 50 patients. The relative-abundance association with acetone was positive (Spearman ρ = 0.669, q = 0.0104). The points on the left include the 20 patients with zero abundance. This is an unadjusted between-patient association and cannot establish that *Massilia* produces acetone.
-3. **Check sensitivity and selection.** The centered log-ratio (CLR) estimate was also positive (ρ = 0.690, q = 0.00973). This example was selected for having the largest positive relative-abundance ρ among airway indicators supported under both normalizations for acetone. In the saved run, 125 libraries from 50 patients supplied 167 candidate ASVs and six compounds. ASPIRE adjusts all 1,002 tested pairs together within each normalization. Selection makes this a discovery example requiring independent validation.
+1. **Establish the indicator.** In the benchmark’s `modules/indicator_analysis/tables/Type_Group_indicator_species_summary.tsv`, ASV32 (*Neisseria*) has an airway-only assignment, indicator statistic 0.877 and adjusted p = 0.00127.
+2. **Read the patient points.** ASPIRE matches sequencing and chemistry by library ID and averages each across that patient’s matched libraries. Each point represents one of the 50 patients. ASV32 occurred in 43, so seven points lie at zero abundance. Patients with higher mean ASV32 relative abundance tended to have higher mean DMS (Spearman ρ = 0.610, q = 0.0104). Identifying a biological source of DMS would require independent evidence.
+3. **Check sensitivity and selection.** The centered log-ratio (CLR) estimate was also positive (ρ = 0.496, q = 0.00973). The figure script selects the largest positive relative-abundance ρ for DMS among airway indicators supported under both normalizations. The benchmark included 125 libraries from 50 patients, 167 candidate ASVs and six compounds. ASPIRE adjusts all 1,002 tested pairs together within each normalization.
 
-Display the table saved alongside your scatterplot. ASV identifiers can change between runs. A header with no data row means no pair met the selection criteria.
+Display the table saved alongside your scatterplot. ASV identifiers can change between runs. A header with no data row means no pair met the selection criteria. {download}`Download the benchmark DMS result <assets/vignette/patient-isa-dimethyl-sulfide.tsv>`.
 
 ```bash
 cd ~/aspire-vignette/study-figures
-cat patient-isa-acetone.tsv
+cat patient-isa-dimethyl-sulfide.tsv
 ```
 
 ![Patient-level Spearman correlations across six compounds](assets/vignette/patient-voc.svg)
 
-Read down the acetone column to compare positive and negative associations, then across each ASV to see whether the pattern extends to other compounds. Each cell shows relative-abundance ρ. Use the normalization comparison table for its q-value. The [sample-level clustermap](assets/vignette/asv_voc_clustermap.svg) shows individual libraries. In the separate sample-level truth check, six of 17 planted positive pairs reached the validator’s ρ threshold of 0.30. See [VOC statistics](VOC_STATISTICS.md) for the matching, permutation and multiple-testing procedures.
+Read down the dimethyl sulfide column to compare positive and negative associations, then across each ASV to see whether the pattern extends to other compounds. Each cell shows relative-abundance ρ. Use the normalization comparison table for its q-value. The [sample-level clustermap](assets/vignette/asv_voc_clustermap.svg) shows individual libraries. In the separate sample-level truth check, six of 17 planted positive pairs reached the validator’s ρ threshold of 0.30. See [VOC statistics](VOC_STATISTICS.md) for the matching, permutation and multiple-testing procedures.

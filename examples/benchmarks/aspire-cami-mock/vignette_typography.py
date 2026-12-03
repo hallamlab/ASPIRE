@@ -25,7 +25,7 @@ def style_svg(svg, name):
             or (name.startswith("network") and label.startswith("SPIEC-EASI Network"))
             or (name == "site-case-networks" and " network indicators" in label)
             or (name == "case-isa-single-group" and label.startswith("Case vs control ·"))
-            or (name == "patient-isa-acetone" and label.startswith("Airway indicator and acetone across "))
+            or (name == "patient-isa-dimethyl-sulfide" and label.startswith("Airway indicator and dimethyl sulfide across "))
         )
         # The caption identifies the same alpha reference line in all four panels.
         if name == "power_curves_cancer_vs_control_simple" and label == "α=0.05":

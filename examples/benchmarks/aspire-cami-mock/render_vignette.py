@@ -24,7 +24,8 @@ def table(module, filename):
 def save(fig, name):
     target = destination / (name + ".svg")
     fig.savefig(target, metadata={"Date": None}, bbox_inches="tight", pad_inches=0.15)
-    target.write_text(style_svg(target.read_text(), name))
+    svg = style_svg(target.read_text(), name)
+    target.write_text("\n".join(line.rstrip() for line in svg.splitlines()) + "\n")
     plt.close(fig)
 
 
@@ -64,29 +65,33 @@ indicators = table("indicator_analysis", "Type_Group_indicator_species_summary.t
 comparison = table("voc_correlation", "patient_asv_voc_normalization_comparison.tsv")
 airway = indicators.loc[indicators.significant & indicators["s.Airways"].eq(1)
                         & indicators["s.Oral"].eq(0), "ASV"]
-acetone = comparison[comparison.voc.eq("acetone") & comparison.support.eq("both_normalizations")
-                     & comparison.same_direction].sort_values(["rho", "asv"], ascending=[False, True])
-candidates = acetone[acetone.asv.isin(airway) & acetone.rho.gt(0)]
+compound = "dimethyl_sulfide"
+compound_label = "dimethyl sulfide"
+panel = "patient-isa-dimethyl-sulfide"
+supported = comparison[
+    comparison.voc.eq(compound) & comparison.support.eq("both_normalizations") & comparison.same_direction
+].sort_values(["rho", "asv"], ascending=[False, True])
+candidates = supported[supported.asv.isin(airway) & supported.rho.gt(0)]
 pair_columns = ["asv_label", "voc", "n_patients", "n_nonzero_patients", "rho", "q_value",
                 "rho_clr", "q_value_clr"]
-candidates.head(1)[pair_columns].to_csv(destination / "patient-isa-acetone.tsv", sep="\t", index=False)
+candidates.head(1)[pair_columns].to_csv(destination / f"{panel}.tsv", sep="\t", index=False)
 fig, ax = plt.subplots(figsize=(6.1, 3.6), layout="constrained")
-examples = [*acetone.head(2).asv, *acetone.tail(1).asv]
+examples = [*supported.head(2).asv, *supported.tail(1).asv]
 if candidates.empty:
     ax.axis("off")
-    ax.text(0.5, 0.5, "No positive airway indicator–acetone pair supported\nby both normalizations.",
+    ax.text(0.5, 0.5, f"No positive airway indicator–{compound_label} pair supported\nby both normalizations.",
             ha="center", va="center", transform=ax.transAxes)
 else:
     pair = candidates.iloc[0]
     abundance = table("voc_correlation", "patient_asv_relative_abundance.tsv")
     chemistry = table("voc_correlation", "patient_voc_matrix.tsv")
-    points = abundance[["patient_id", pair.asv]].merge(chemistry[["patient_id", "acetone"]],
+    points = abundance[["patient_id", pair.asv]].merge(chemistry[["patient_id", compound]],
                                                        on="patient_id", validate="one_to_one").dropna()
-    ax.scatter(100 * points[pair.asv], points.acetone, s=31, color="#484848", alpha=0.7)
-    ax.set(xlabel=f"{pair.asv} mean relative abundance (%)", ylabel="Mean acetone (synthetic units)",
-           title=f"Airway indicator and acetone across {len(points)} patients")
+    ax.scatter(100 * points[pair.asv], points[compound], s=31, color="#484848", alpha=0.7)
+    ax.set(xlabel=f"{pair.asv} mean relative abundance (%)", ylabel=f"Mean {compound_label} (synthetic units)",
+           title=f"Airway indicator and {compound_label} across {len(points)} patients")
     examples.insert(0, pair.asv)
-save(fig, "patient-isa-acetone")
+save(fig, panel)
 if not examples:
     examples = voc.groupby("asv").rho.count().nlargest(3).index.tolist()
 examples = list(dict.fromkeys(examples))
