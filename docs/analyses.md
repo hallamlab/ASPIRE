@@ -12,16 +12,22 @@ Start with the [prepared cohorts](analysis-cohorts.md). These analyses can run c
 
 Outlier methods that cannot produce a valid classification are marked unavailable. Consensus records the number of available detectors and is unknown when there are fewer available detectors than the configured vote threshold. Inspect availability and diagnostics before interpreting a consensus call.
 
+## When the cohort contains one specimen type
+
+Consider a cohort where every retained sample has `type_group = LungBrush`. The specimen-type column has one level. A second column such as `Case` can still have two. ASPIRE evaluates each requested comparison on the samples available to that analysis.
+
+| Retained brush samples | What runs when enabled | What ASPIRE skips |
+| --- | --- | --- |
+| Cancer and non-cancer participants | Case–control ISA, participant-aware case comparisons and within-brush case–control power, when each test has enough eligible participants | Between-specimen-type ISA, PERMANOVA and power |
+| Cancer participants only | Within-sample diversity, community distances, abundance heatmaps and network topology or abundance views, when their inputs are sufficient | Both specimen-type and case–control comparisons, including the corresponding ISA overlays |
+
+Check the cohort for each module. Diversity uses the full biological cohort as its starting point and applies its own settings. If a study excludes other specimen types only through `optional.analysis_cohort.exclude_groups`, diversity can still have a between-type comparison while ISA has just one retained type. See [cohort selection](analysis-cohorts.md#select-the-analysis-cohorts).
+
 ## Indicator Species Analysis
 
 `INDICSPECIES` runs the primary analyses listed in `optional.indicspecies.group_cols` when enabled, preserving the standard outputs such as `Type_Group_indicator_species_summary.tsv` and `Case_indicator_species_summary.tsv`.
 
-A grouping needs two eligible levels for an indicator test. For a brush-only cohort, ISA writes header-only specimen-type tables and records the reason in `isa_skipped_comparisons.tsv`. Other eligible comparisons, such as case versus control, run normally. The HTML report lists the skipped comparisons. Network figures omit overlays for those comparisons. Topology and abundance views remain available.
-
-Associations spanning every group are removed as non-distinct. A grouping can
-therefore produce a header-only result table, especially in a small test dataset.
-ISA plotting preserves that empty table and skips plots requiring those rows;
-other groupings continue normally.
+ISA writes header-only tables for a skipped comparison and records its reason in the [report and audit table](outputs.md#find-skipped-comparisons). A completed test can also yield a header-only table when every ASV associates with the union of all groups. Check the audit to tell which occurred.
 
 Additional nested ISA runs can be requested with `optional.indicspecies.stratified`. Each analysis tests `group_col` separately within each selected `within_col` value. For example, the VOC-enabled example config tests cancer/control indicators within each respiratory sample type:
 
@@ -41,10 +47,14 @@ optional:
 
 These stratified runs write per-level and pooled tables named like `stratified_Case_within_Type_Group_Bronchial_Brush_indicator_species_summary.tsv` and `stratified_Case_within_Type_Group_indicator_species_summary.tsv`.
 
+Stratified ISA averages samples within each participant in the stratum. Use a grouping such as `Case` that has one label per participant there. If a participant has both left and right brushes and the grouping is side, V1 logs a warning and assigns the first observed side label to the participant average. A paired left–right question needs a comparison that preserves both sides.
+
 
 ## Clustermaps and study contrasts
 
-`optional.clustermaps` displays ASV profiles with metadata and available indicator annotations. `optional.taxonomy_patient_aware` tests taxonomic abundance, while `optional.lung_status_analysis` handles configured paired comparisons. Both require the corresponding study metadata.
+`optional.clustermaps` displays ASV profiles with metadata. When it selects ISA annotations automatically, it passes over skipped comparisons and uses the next eligible summary. If all comparisons were skipped, it still plots abundance. Network plots likewise omit skipped indicator overlays and can show an eligible case overlay alongside topology and abundance views.
+
+`optional.taxonomy_patient_aware` tests taxonomic abundance, while `optional.lung_status_analysis` handles configured paired comparisons. Both require the corresponding study metadata.
 
 ## Patient-count power
 

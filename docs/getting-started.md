@@ -40,6 +40,11 @@ least one biological sample; the general template uses the same cutoff and
 requires 5% nonzero prevalence in biological samples. Set
 `standard.filter_counts.min_relative_abundance_pct` explicitly for your study.
 
+If every retained biological sample is a brush, keep its observed specimen-type
+label in the metadata. A case–control comparison can still run within brushes
+when both participant groups meet the analysis requirements. See
+[analyses with one specimen type](analyses.md#when-the-cohort-contains-one-specimen-type).
+
 ## Launch and review the run
 
 ```bash

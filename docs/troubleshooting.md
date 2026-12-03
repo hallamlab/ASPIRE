@@ -27,6 +27,12 @@ serialized mamba slot indicate active environment creation, not a deadlock.
 - BLAST database errors: set `standard.mito.mito_db` and `standard.mito.biof_db` to valid database prefixes or compatible FASTA paths.
 - Conda solve errors: confirm `mamba` is available and review the relevant `environments.*` config entry.
 
+## An older brush-only run stopped at INDICSPECIES
+
+Earlier V1 runs could skip a constant grouping in R and then stop when Nextflow looked for its summary table. If the task log shows both a single eligible group and a missing expected indicator output, update the V1 checkout and repeat the original wrapper command with the same configuration, output directory and retained runtime cache. Use `--resume-run <run_name>` to select the original session when the checkout has several run histories.
+
+Current V1 writes the skipped comparison and its reason, then continues with eligible analyses. If the task instead reports a missing metadata column or no overlapping sample IDs, check the configured column names and match the metadata IDs to the count matrix. See [where to find skipped comparisons](outputs.md#find-skipped-comparisons).
+
 ## Full mock stops at CLUSTERMAPS with exit 137
 
 Exit 137 with `Killed` means the process received SIGKILL. Memory pressure is one possible cause. Earlier versions exported even the largest clustermaps at 600 DPI. Current versions scale the raster resolution to the figure dimensions and preserve vector cells and text in PDF and SVG.

@@ -339,8 +339,14 @@ permutations, transformation and complete-type requirements.
 
 ### `optional.indicspecies`
 
-`group_cols` lists primary groupings and `block_col` optionally restricts
-permutations. `perms`, `seed`, `q_threshold`, and `min_n` control tests.
+V1 requires at least two grouping entries in `group_cols` when ISA is enabled.
+For example, `group_cols: [type_group, Case]` requests two separate indicator
+analyses. Both columns must exist in the metadata. Either column can have a
+single observed value. ASPIRE tests each grouping that retains at least two
+eligible levels after sample alignment and filtering. `min_n` sets the minimum
+group size (default 2). `block_col` supplies participant IDs for groupings
+that use blocked permutations. `perms`, `seed` and `q_threshold` control
+permutations and significance.
 `stratified.analyses` requests a `group_col` analysis separately within selected
 levels of another column. Palette/order fields control display only.
 `plot_enabled` and `aligned_plot_enabled` independently schedule the two plot

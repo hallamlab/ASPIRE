@@ -60,6 +60,18 @@ The report embeds the raw, all-library Sankey, including technical and biologica
 
 MITOMASTER publishes `.status.json` and `.failures.tsv` records for API requests. A partial or unavailable API result must be interpreted with those records and the local BLAST results. Outlier tables likewise distinguish unavailable detectors from valid inlier or outlier calls.
 
+## Find skipped comparisons
+
+Open `summary/report/ASPIRE_run_report.html` and look below **Data Accounting Summary**. **Skipped indicator comparisons** and **Skipped power comparisons** appear when the corresponding audit contains a skip. Each entry names the comparison and gives its reason.
+
+| To check | Published file under the output directory | What to read |
+| --- | --- | --- |
+| Indicator species analysis | `modules/indicator_analysis/tables/isa_skipped_comparisons.tsv` | One row per skipped comparison, including stratified comparisons. |
+| Patient-count power | `modules/power_analysis/tables/power_skipped_comparisons.tsv` | One row per requested analysis family with no eligible contrast. A skipped family has no power estimate. |
+| Diversity PERMANOVA | `modules/diversity/tables/permanova_global_bray.tsv` and `permanova_global_jaccard.tsv` in the same directory | For a single group, the global table records `status = skipped` and the reason. The corresponding pairwise table has no comparisons. |
+
+For example, in a brush-only run with eligible cases and controls, the ISA audit can list `type_group` while `Case_indicator_species_summary.tsv` in the same directory contains tested ASVs. Read the comparison name before interpreting a result or looking for its figure.
+
 ## View reports on a remote server
 
 Serve the whole output tree so report links can reach module files and logs. On the remote server, replace the output path:
