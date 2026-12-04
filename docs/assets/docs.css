@@ -8,6 +8,7 @@
 
 /* Match the shared primary-workflow margins across Hallam documentation. */
 .wy-nav-content:has(.aspire-primary-workflow) { max-width: none; padding-inline: clamp(20px, 3vw, 56px); }
+.aspire-compact-workflow img { display: block; width: min(100%, 650px); height: auto; margin: 1rem auto; }
 .aspire-primary-workflow img { display: block; width: 100%; max-width: 100%; height: auto; margin: 1.5rem auto; }
 
 .highlight-bash, .highlight-shell { position: relative; }

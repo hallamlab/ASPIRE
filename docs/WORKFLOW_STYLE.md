@@ -73,11 +73,11 @@ study settings and are not replaced by these workflow colors.
 
 1. Put the brief nodal overview on the documentation landing page and link
    directly to the detailed workflow page.
-2. Lead that detailed page with a separate, expanded nodal figure in the same
-   visual style. Provide a full-size SVG link and a PDF where exported.
-3. Place the supporting architecture, dependency and data-flow diagrams below
-   the large figure, followed by process explanations and citations.
-4. Keep a link back to the brief overview beside the detailed figure’s downloads.
+2. Lead the workflow page with the approved compact overview and its caption.
+3. Place the V1 process order and supporting dependency, architecture and
+   data-flow diagrams between the compact overview and the expanded figure.
+4. Close with the expanded nodal figure. Link directly between the two figures
+   and provide the full-size SVG and PDF beside each.
 
 The brief and detailed figures must be distinct levels of detail. Supporting
 Mermaid diagrams complement the expanded nodal figure rather than substitute

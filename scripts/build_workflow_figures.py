@@ -14,42 +14,28 @@ ROOT = Path(__file__).resolve().parents[1]
 NS = 'http://www.w3.org/2000/svg'
 ET.register_namespace('', NS)
 
-# Stage label, software / methods, additional operations or resulting evidence.
+# The page carries process IDs, thresholds and test definitions.
 SHARED = [
- ('Read QC', 'Cutadapt / fastp / VSEARCH / SeqKit',
-  'Optional paired-primer removal and amplicon-family audit\nRead QC, paired-read merging, filtering and relabelling'),
- ('Denoise and remove chimeras', 'VSEARCH: dereplication / UNOISE / UCHIME',
-  'Dereplicate and denoise reads; remove chimeras\nConstruct ASV sequences and the sample-by-ASV count matrix'),
- ('Alignment and taxonomic labelling', 'SINA / QIIME 2 / SILVA',
-  'Align inferred sequences and assign full ASV taxonomy\nRetain taxonomy confidence and reference provenance'),
- ('Contamination and host removal', 'decontam / MITOMASTER / BLAST+ / SeqKit',
-  'Biological depth QC; TECH / BIO prevalence tests when enabled\nCombine flagged ASVs; screen mitochondrial and contaminant references'),
- ('Abundance / prevalence filtering\nand ambiguous taxon removal', 'Combined count-table and FASTA filtering',
-  'Apply configured abundance, prevalence and taxonomy rules\nRemove zero-count features; synchronize final counts and FASTA; audit exclusions'),
- ('Prepare metadata and analysis tables', 'Group diagnostics / optional batch correction',
-  'Join sample metadata; construct long / wide tables and CLR representations\nSelect raw or corrected counts; retain full and study cohorts'),
+    ('Prepare reads', 'Cutadapt (optional) · fastp · VSEARCH · SeqKit'),
+    ('Infer and count ASVs', 'Dereplication · UNOISE · UCHIME · read mapping'),
+    ('Align and assign taxonomy', 'SINA · QIIME 2 · SILVA'),
+    ('Remove control-associated ASVs (optional)', 'Biological depth QC · union of TECH and BIO calls'),
+    ('Screen non-target sequences', 'MITOMASTER · BLAST+ reference matches'),
+    ('Filter ASVs', 'Abundance · prevalence · taxonomy'),
+    ('Prepare analysis tables', 'Join metadata · select raw or corrected counts'),
 ]
 ASV = [
- ('Diversity estimation', 'Shannon / Bray–Curtis / Jaccard / PERMANOVA',
-  'scikit-bio / vegan; ordination and collector curves\nDiversity: full cohort; collectors: selected cohort'),
- ('Clustering and outlier detection', 'UMAP / CLR / HDBSCAN',
-  'Embedding, group diagnostics and outlier summaries\nSelected cohort feeds subsequent study-specific analyses'),
- ('Indicator species analysis', 'indicspecies; permutation tests / FDR',
-  'Group and multigroup indicators; taxonomy-linked plots\nIndicator membership supplies ASV–VOC overlays'),
- ('Taxon clustering and mapping', 'Hierarchical clustering / heatmaps / vegan',
-  'ASV clustermaps, taxonomy / group tests and paired contrasts\nPatient-count power simulations and study-design summaries'),
- ('Correlation network analysis', 'SPIEC-EASI / igraph: Leiden / NetworkX',
-  'Filtered network inference, consensus modules and null topology\nGraph exports; optional genome-linked network overlays'),
+    ('Diversity and richness', 'Full-cohort diversity · study-cohort collectors'),
+    ('Clustering and outliers', 'CLR profiles · UMAP · HDBSCAN'),
+    ('Indicator species', 'Group and multigroup permutation tests'),
+    ('Taxa and study contrasts', 'Clustermaps · paired tests · power'),
+    ('Microbial networks', 'SPIEC-EASI · Leiden modules · null topology'),
 ]
 VOC = [
- ('Correlation analysis', 'Spearman / p-values / BH-FDR',
-  'Match ASVs, processed VOCs and sample metadata\nSample-type subsets and sample-level association tables'),
- ('Clustering and mapping', 'Hierarchical clustering / heatmaps',
-  'VOC–ASV and VOC-profile clustermaps\nIndicator overlays and focused ISA–VOC comparisons'),
- ('Sample–VOC analysis', 'Z-score summaries',
-  'Sample-level VOC patterns and annotated heatmaps\nCase summaries display mean and standard deviation'),
- ('Participant–VOC analysis', 'Mann–Whitney / permutations / BH-FDR',
-  'Aggregate within participants; RA / CLR concordance\nPatient-level inference and cancer / control comparisons'),
+    ('Sample-level associations', 'Match libraries and VOCs · Spearman tests'),
+    ('Patient-level associations', 'Relative abundance vs. CLR · permutations'),
+    ('Association heatmaps', 'VOC–ASV and VOC profiles · indicator overlays'),
+    ('Case–control comparisons', 'Mann–Whitney permutations · BH adjustment'),
 ]
 
 
@@ -61,32 +47,34 @@ def element(parent, tag, text=None, **attrs):
 
 
 def build_detailed():
-    width, height = 2300, 2860
+    width, height = 1080, 1400
     svg = ET.Element(f'{{{NS}}}svg', width=str(width), height=str(height),
-                     viewBox=f'0 100 {width} {height}', role='img',
+                     viewBox=f'0 0 {width} {height}', role='img',
                      **{'aria-labelledby': 'title desc', 'data-workflow-style': 'aspire-approved-branched'})
     element(svg, 'title', 'ASPIRE detailed workflow', id='title')
     element(svg, 'desc', 'Shared read processing, taxonomy, contamination removal, filtering and metadata preparation split into ASV and optional ASV–VOC analyses. Genome linkage consumes filtered sequences independently of network inference. Results converge on summary reporting. Analysis spines group operations rather than impose a serial execution schedule.', id='desc')
-    element(svg, 'rect', x=0, y=100, width=width, height=height, fill='#FFFFFF')
-    element(svg, 'style', 'text{font-family:"Trebuchet MS",sans-serif;fill:#111111}.wire{fill:none;stroke:#111111;stroke-width:1.5;marker-end:url(#arrow)}.guide{fill:none;stroke:#888;stroke-width:1;stroke-dasharray:4 4}')
+    element(svg, 'rect', x=0, y=0, width=width, height=height, fill='#FFFFFF')
+    element(svg, 'style', 'text{font-family:"Trebuchet MS",sans-serif;fill:#111111}.wire{fill:none;stroke:#111111;stroke-width:1.5;marker-end:url(#arrow)}.stage{font-weight:bold}')
     defs = element(svg, 'defs')
     marker = element(defs, 'marker', id='arrow', viewBox='0 0 10 10', refX=10, refY=5,
                      markerWidth=7, markerHeight=7, orient='auto')
     element(marker, 'path', d='M0 0 L10 5 L0 10z', fill='#111111')
 
-    def text(x, y, value, size=22, anchor='start'):
+    def text(x, y, value, size=18, anchor='middle', bold=False):
         parent = element(svg, 'text', x=x, y=y, font_size=size, text_anchor=anchor)
+        if bold:
+            parent.set('class', 'stage')
         for i, line in enumerate(value.split('\n')):
             element(parent, 'tspan', line, x=x, dy=0 if i == 0 else size*1.2)
 
     def node(x, y, kind):
         if kind == 'compute':
-            element(svg, 'path', d=f'M{x} {y-14} L{x+14} {y} L{x} {y+14} L{x-14} {y}Z',
+            element(svg, 'path', d=f'M{x} {y-10} L{x+10} {y} L{x} {y+10} L{x-10} {y}Z',
                     fill='#FFFFFF', stroke='#010101', stroke_width=1)
         else:
             fill, stroke = {'input': ('#DAE8F6', '#6D8EBF'),
                            'output': ('#D5E7D4', '#81B366')}[kind]
-            element(svg, 'circle', cx=x, cy=y, r=13, fill=fill, stroke=stroke, stroke_width=3)
+            element(svg, 'circle', cx=x, cy=y, r=9, fill=fill, stroke=stroke, stroke_width=3)
 
     def wire(path, arrow=True, dashed=False):
         attrs = {'class': 'wire'} if arrow else dict(fill='none', stroke='#111111', stroke_width=1.5)
@@ -94,76 +82,72 @@ def build_detailed():
             attrs['stroke-dasharray'] = '5 5'
         element(svg, 'path', d=path, **attrs)
 
-    def label_stage(x, y, label_x, stage, anchor):
-        title, method, details = stage
-        node(x, y, 'compute')
-        title_lines = len(title.split('\n'))
-        text(label_x, y-20-(title_lines-1)*28, title, 25, 'middle')
-        text(label_x, y+18, method, 20, 'middle')
-        text(label_x, y+53, details, 19, 'middle')
-        edge = x-23 if anchor == 'end' else x+23
-        element(svg, 'path', d=f'M{600 if anchor == "end" else 1710} {y} H{edge}', **{'class': 'guide'})
+    def stage_label(x, y, stage):
+        title, method = stage
+        text(x, y - 6, title, 19, bold=True)
+        text(x, y + 19, method, 16)
 
-    node(980, 160, 'input'); text(840, 143, 'Sequencing data\nPaired FASTQs', 23, 'middle')
-    node(1320, 160, 'input'); text(1510, 143, 'Auxiliary data\nMetadata and sample manifest', 23, 'middle')
-    wire('M994 160 H1306', False)
-    wire('M1150 160 V286')
-    # Plain vertical legend and right-hand labels, matching the approved brief.
-    for y, kind, name in [(460,'input','Input'),(560,'compute','Process'),(660,'output','Output')]:
-        node(1450, y, kind)
-        text(1505, y+7, name, 23)
+    for x, name in [(370, 'Paired FASTQs'), (650, 'Manifest and sample metadata')]:
+        text(x, 31, name)
+        node(x, 58, 'input')
+    wire('M380 58 H640', arrow=False)
+    wire('M510 58 V119')
+    for y, kind, name in [(136, 'input', 'Input'), (175, 'compute', 'Process'),
+                          (214, 'output', 'Output')]:
+        node(788, y, kind)
+        text(812, y + 6, name, 17, 'start')
 
     for i, stage in enumerate(SHARED):
-        y = 300 + i*160
-        title, method, details = stage
-        node(1150, y, 'compute')
-        text(760, y-20-(len(title.split('\n'))-1)*30, title, 26, 'middle')
-        text(760, y+18, method, 20, 'middle')
-        text(760, y+50, details, 19, 'middle')
-        element(svg, 'path', d=f'M1105 {y} H1127', **{'class': 'guide'})
-        wire(f'M1150 {y+14} V{y+146 if i<5 else 1236}')
-    node(1150, 1250, 'output')
-    text(1500, 1240, 'Metadata-linked ASV counts', 24, 'middle')
-    # Filtered ASV sequences also support genome linkage independently of networks.
-    wire('M1164 940 H1190 V1180 H1100 V2416')
-    wire('M1150 1264 V1320 H710 V2310',False)
-    wire('M1150 1320 H1660 V1416')
-    text(600, 1360, 'ASV analysis', 28, 'end')
-    text(1710, 1360, 'ASV–VOC analysis', 28)
-    node(2070, 1320, 'input')
-    text(2070, 1250, 'Processed VOC data\n(optional)', 22, 'middle')
-    wire('M2056 1320 H1674')
+        y = 130 + 72 * i
+        node(510, y, 'compute')
+        stage_label(290, y, stage)
+        wire(f'M510 {y + 10} V{y + 62 if i < len(SHARED) - 1 else 640}')
 
-    for i, stage in enumerate(ASV):
-        y=1430+i*220
-        label_stage(650,y,315,stage,'end')
-        wire(f'M710 {y} H664')
-    for i, stage in enumerate(VOC):
-        y=1430+i*220
-        label_stage(1660,y,1980,stage,'start')
-        if i<3:wire(f'M1660 {y+14} V{y+206}')
-    # ISA evidence is a real VOC input; the long spines otherwise show conceptual grouping.
-    wire('M650 1884 V1905 H1090', arrow=False, dashed=True)
-    wire('M1110 1905 H1510 V1650 H1646', dashed=True)
-    text(1390, 1885, 'ISA overlays', 19, 'middle')
+    # Genome linkage depends on the filtered FASTA, before metadata preparation.
+    wire('M520 490 H778')
+    text(646, 475, 'Filtered FASTA', 16)
+    node(788, 386, 'input')
+    text(908, 382, 'Genome references')
+    text(908, 405, '(optional)', 16)
+    wire('M788 396 V479')
+    node(788, 490, 'compute')
+    stage_label(928, 490, ('ASV–genome linkage', 'Identity · coverage · taxonomy'))
+    wire('M788 500 V552')
+    node(788, 562, 'output')
+    text(924, 558, 'Genome-linkage tables')
+    text(924, 582, 'Network overlays · module anchors', 16)
 
-    node(1370,2320,'input')
-    text(1370,2255,'Genome references\n(optional)',22,'middle')
-    wire('M1370 2334 V2370 H1100',False)
-    node(1100,2430,'compute')
-    text(1375,2410,'Genome linkage',25,'middle')
-    text(1375,2450,'BLAST+ / genome-derived 16S references',19,'middle')
-    text(1375,2480,'Identity / query-coverage and taxonomy gates\nUnique / ambiguous matches; genome QC metadata',18,'middle')
-    wire('M1100 2444 V2616')
-    node(1100,2630,'output')
-    text(1375,2620,'Genome-linkage tables\nNetwork overlays / module anchors',20,'middle')
-    wire('M650 2324 V2760 H1150',False)
-    wire('M1100 2644 V2760',False)
-    wire('M1660 2104 V2760 H1150',False)
-    wire('M1150 2760 V2836')
-    node(1150,2850,'output')
-    text(1150,2900,'Summary reporting',28,'middle')
-    text(1150,2940,'(figures and tables)',22,'middle')
+    node(510, 650, 'output')
+    text(290, 656, 'Metadata-linked ASV counts', 20, bold=True)
+    wire('M510 660 V710 H424 V1230', arrow=False)
+    wire('M510 710 H656 V1230', arrow=False)
+    node(903, 674, 'input')
+    text(903, 649, 'Processed VOCs (optional)')
+    wire('M893 674 H656 V708')
+
+    text(198, 769, 'ASV analysis', 25, bold=True)
+    text(877, 769, 'ASV–VOC analysis', 25, bold=True)
+    for stages, rail, x, label_x in [(ASV, 424, 385, 198), (VOC, 656, 695, 877)]:
+        for i, stage in enumerate(stages):
+            y = 820 + 89 * i
+            node(x, y, 'compute')
+            stage_label(label_x, y, stage)
+            edge = x + 10 if x < rail else x - 10
+            wire(f'M{rail} {y} H{edge}')
+        node(rail, 1240, 'output')
+    text(320, 1246, 'ASV results')
+    text(765, 1246, 'VOC results')
+
+    # The two small breaks mark crossings of the branch spines, not junctions.
+    wire('M385 1008 V1032 H418', arrow=False, dashed=True)
+    wire('M430 1032 H650', arrow=False, dashed=True)
+    wire('M662 1032 H695 V1009', dashed=True)
+    text(540, 1057, 'Indicator membership', 16)
+
+    wire('M424 1250 V1295 H656 V1250', arrow=False)
+    wire('M540 1295 V1331')
+    node(540, 1341, 'output')
+    text(540, 1380, 'Tables, figures and run report', 22, bold=True)
     target=ROOT/'docs/assets/workflow.svg'
     ET.ElementTree(svg).write(target,encoding='unicode')
     family=subprocess.check_output(['fc-match','--format=%{family}','Trebuchet MS'],text=True)
