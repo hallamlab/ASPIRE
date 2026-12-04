@@ -6,7 +6,7 @@ ASPIRE is a Nextflow DSL2 workflow for ASV generation, taxonomy assignment, deco
 
 ## Quick start
 
-Use a 64-bit Linux system with Git and **Mamba** on `PATH`. The launcher creates its own Nextflow/Java controller and process environments. First-time setup needs internet access for packages and configured references. See [installation](https://hallamlab-aspire.readthedocs.io/en/latest/installation.html) for requirements.
+Run ASPIRE on 64-bit Linux, including Ubuntu under WSL 2. If you are joining from a Mac, use a Linux host for the full workflow. The installation guide walks through choosing a terminal, checking WSL 2, installing Conda and Mamba, setting up Git and Nextflow, and verifying the launcher before class. [Step-by-step installation](https://hallamlab-aspire.readthedocs.io/en/latest/installation.html)
 
 ```bash
 git clone https://github.com/hallamlab/ASPIRE.git
