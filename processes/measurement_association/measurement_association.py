@@ -173,7 +173,7 @@ def save_clustermap(matrix: pd.DataFrame, out_base: Path, formats: list[str], ti
     width = min(24, max(7, plot_df.shape[1] * 0.35 + 4))
     g = sns.clustermap(
         plot_df,
-        cmap="vlag",
+        cmap="Greys",
         center=0,
         metric="correlation",
         figsize=(width, height),

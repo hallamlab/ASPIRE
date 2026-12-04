@@ -100,25 +100,13 @@ LEGACY_VOC_SUBSET = [
     "Acetic acid_27", "Acetic acid, butyl ester_84",
 ]
 
-GREY_CORR_CMAP = mcolors.LinearSegmentedColormap.from_list(
-    "voc_corr_greys",
-    ["#1A1A1A", "#FAFAFA", "#1A1A1A"],
-)
-BIDIRECTIONAL_CORR_CMAP = mcolors.LinearSegmentedColormap.from_list(
-    "voc_corr_blue_white_orange",
-    ["#2166AC", "#FAFAFA", "#D95F02"],
-)
-POSITIVE_CORR_CMAP = mcolors.LinearSegmentedColormap.from_list(
-    "voc_corr_positive_greys",
+SEQUENTIAL_GREYS = mcolors.LinearSegmentedColormap.from_list(
+    "voc_sequential_greys",
     ["#FAFAFA", "#1A1A1A"],
 )
 NEGATIVE_CORR_CMAP = mcolors.LinearSegmentedColormap.from_list(
     "voc_corr_negative_greys",
     ["#1A1A1A", "#FAFAFA"],
-)
-VOC_ZSCORE_CMAP = mcolors.LinearSegmentedColormap.from_list(
-    "voc_zscore_blue_orange",
-    ["#2B6CB0", "#FAFAFA", "#E66100"],
 )
 
 GROUP_PART_ORDER = {
@@ -692,9 +680,9 @@ def zscore_columns(df: pd.DataFrame) -> pd.DataFrame:
     return scaled.fillna(0.0)
 
 
-def clustermap_scale(df: pd.DataFrame, correlation_direction: str) -> tuple[mcolors.Colormap, mpl.colors.Normalize, str | None, float | None, float | None]:
+def clustermap_scale(df: pd.DataFrame, correlation_direction: str) -> tuple[mcolors.Colormap, mpl.colors.Normalize, float | None, float | None, float | None]:
     if correlation_direction == "positive":
-        return POSITIVE_CORR_CMAP, mpl.colors.Normalize(vmin=0, vmax=1), None, 0, 1
+        return SEQUENTIAL_GREYS, mpl.colors.Normalize(vmin=0, vmax=1), None, 0, 1
     if correlation_direction == "negative":
         return NEGATIVE_CORR_CMAP, mpl.colors.Normalize(vmin=-1, vmax=0), None, -1, 0
     if correlation_direction == "data":
@@ -703,8 +691,8 @@ def clustermap_scale(df: pd.DataFrame, correlation_direction: str) -> tuple[mcol
         max_abs = float(np.max(np.abs(finite))) if finite.size else 1.0
         if max_abs == 0:
             max_abs = 1.0
-        return VOC_ZSCORE_CMAP, mpl.colors.Normalize(vmin=-max_abs, vmax=max_abs), 0, -max_abs, max_abs
-    return BIDIRECTIONAL_CORR_CMAP, mpl.colors.Normalize(vmin=-1, vmax=1), 0, -1, 1
+        return SEQUENTIAL_GREYS, mpl.colors.Normalize(vmin=-max_abs, vmax=max_abs), 0, -max_abs, max_abs
+    return SEQUENTIAL_GREYS, mpl.colors.Normalize(vmin=-1, vmax=1), 0, -1, 1
 
 
 def save_clustermap(

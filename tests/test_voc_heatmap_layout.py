@@ -11,6 +11,26 @@ voc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(voc)
 
 
+@pytest.mark.parametrize('mode,limits,dark_end', [
+    ('both', (-1, 1), 'high'),
+    ('data', (-3, 3), 'high'),
+    ('positive', (0, 1), 'high'),
+    ('negative', (-1, 0), 'low'),
+])
+def test_grayscale_values_and_direction(mode, limits, dark_end):
+    cmap, norm, _, low, high = voc.clustermap_scale(pd.DataFrame([[-3, 2]]), mode)
+    assert (low, high) == limits
+    shades = []
+    for value in (low, (low + high) / 2, high):
+        red, green, blue, _ = cmap(norm(value))
+        assert red == green == blue
+        shades.append(red)
+    if dark_end == 'high':
+        assert shades[0] > shades[1] > shades[2]
+    else:
+        assert shades[0] < shades[1] < shades[2]
+
+
 @pytest.mark.parametrize('single_voc', [False, True])
 def test_voc_rows_asv_columns_clustered_with_matching_annotations(tmp_path, monkeypatch, single_voc):
     matrix = pd.DataFrame({'acetone': [.2, .8, -.4], 'ethanol': [.9, -.1, .2]}, index=['ASV1', 'ASV2', 'ASV3'])

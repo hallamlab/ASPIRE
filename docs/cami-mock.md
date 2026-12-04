@@ -111,7 +111,7 @@ Scroll to **Output Inventory**. In the Diversity card, **Plots** opens the publi
 
 ## Make the study figures from your run
 
-Every figure on this page comes from the same results archive. Open `study-figures/` for the gallery SVGs, including the dimethyl sulfide scatterplot and its TSV. The Sankey, Shannon, network degree and sample-level VOC clustermap links use the original SVGs in `results/modules/`. The {download}`figure index <../examples/benchmarks/aspire-cami-mock/vignette-figure-index.tsv>` gives the exact archive path for each figure and the HTML report used for the screenshots. The archive also includes this index in `reproduction/`.
+All figures use the same clean-run results. The family and phylum clustermaps on this page use grayscale cells. Their archived SVGs use purple for the same values in the same clustering order. Open `study-figures/` for the gallery SVGs, including the dimethyl sulfide scatterplot and its TSV. The Sankey, Shannon, network degree and sample-level VOC clustermap links use the original SVGs in `results/modules/`. The {download}`figure index <../examples/benchmarks/aspire-cami-mock/vignette-figure-index.tsv>` gives the exact archive path for each figure and the HTML report used for the screenshots. The archive also includes this index in `reproduction/`.
 
 To generate the gallery from your own run, use the commands below. The archive records the plotting and workflow package versions in `reproduction/software-packages.tsv`.
 
@@ -121,10 +121,13 @@ After validation, create the plotting environment once. When Mamba asks whether 
 mamba create -n aspire-vignette-figures -c conda-forge python=3.11 matplotlib pandas numpy 'scipy>=1.11' networkx
 ```
 
-Generate the figures from your results. The first command after `cd` creates the read-flow, taxonomy, indicator and network panels. The second creates the collector, diversity, module-size and patient–VOC figures. Open the SVGs and their companion tables in `~/aspire-vignette/study-figures`.
+After running or extracting the archived revision, switch to the current V1 plotting code to reproduce the grayscale clustermaps. The first plotting command creates the read-flow, taxonomy, indicator and network panels. The second creates the collector, diversity, module-size and patient–VOC figures. Open the SVGs and their companion tables in `~/aspire-vignette/study-figures`.
 
 ```bash
-cd ~/aspire-vignette/ASPIRE/examples/benchmarks/aspire-cami-mock
+cd ~/aspire-vignette/ASPIRE
+git switch main
+git pull --ff-only
+cd examples/benchmarks/aspire-cami-mock
 mamba run -n aspire-vignette-figures python render_study_figures.py ~/aspire-vignette/results ~/aspire-vignette/study-figures
 mamba run -n aspire-vignette-figures python render_vignette.py ~/aspire-vignette/results ~/aspire-vignette/study-figures
 ```
@@ -232,7 +235,7 @@ Use the contrast table above to recover the patient denominator for each distanc
 
 [![Phylum counts with dendrograms for phyla and libraries](assets/vignette/phylum-patient-heatmap.svg)](assets/vignette/phylum-patient-heatmap.svg)
 
-Start with the eight phyla. Each column is one library. Deeper purple means a higher log₁₀(count + 1) for that taxon and library. The top dendrogram groups libraries with similar taxon profiles. The left dendrogram groups taxa with similar profiles across libraries. Both use Ward hierarchical clustering with Euclidean distance on the displayed log counts. Library depth can influence this view.
+Start with the eight phyla. Each column is one library. Darker gray means a higher log₁₀(count + 1) for that taxon and library. The top dendrogram groups libraries with similar taxon profiles. The left dendrogram groups taxa with similar profiles across libraries. Both use Ward hierarchical clustering with Euclidean distance on the displayed log counts. Library depth can influence this view.
 
 Read the site strip **after** inspecting the top tree. In the saved run, the 75 green airway libraries and 50 purple oral libraries form contiguous blocks even though the clustering uses no site labels. The first two phylum columns are a healthy airway and a contralateral airway from different patients. Their proximity describes similar abundance profiles across phyla.
 
@@ -408,4 +411,4 @@ cat patient-isa-dimethyl-sulfide.tsv
 
 ![Patient-level Spearman correlations across six compounds](assets/vignette/patient-voc.svg)
 
-Read down the dimethyl sulfide column to compare positive and negative associations, then across each ASV to see whether the pattern extends to other compounds. Each cell shows relative-abundance ρ. Use the normalization comparison table for its q-value. The [sample-level clustermap](assets/vignette/asv_voc_clustermap.svg) shows individual libraries. In the separate sample-level truth check, six of 17 planted positive pairs reached the validator’s ρ threshold of 0.30. See [VOC statistics](VOC_STATISTICS.md) for the matching, permutation and multiple-testing procedures.
+Read down the dimethyl sulfide column to compare positive and negative associations, then across each ASV to see whether the pattern extends to other compounds. Each cell shows relative-abundance ρ. Use the normalization comparison table for its q-value. The [sample-level clustermap](assets/vignette/asv_voc_clustermap.svg) shows positive Spearman correlations calculated across matched libraries. Each row is a VOC, each column is an ASV, and darker cells indicate stronger positive correlations. In the separate sample-level truth check, six of 17 planted positive pairs reached the validator’s ρ threshold of 0.30. See [VOC statistics](VOC_STATISTICS.md) for the matching, permutation and multiple-testing procedures.

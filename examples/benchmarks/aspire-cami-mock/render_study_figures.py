@@ -83,7 +83,7 @@ for rank in ("Family", "Phylum"):
     fig.legend(handles=[Patch(color=c, label=s) for s,c in zip(sites, colors)],
                loc="upper center", ncol=2, frameon=False)
     ax = fig.add_subplot(grid[2, 1])
-    img = heatmap(ax, mat, cmap="BuPu")
+    img = heatmap(ax, mat, cmap="Greys")
     ax.yaxis.tick_right()
     ax.set_yticks(range(len(mat)), mat.index, fontsize=10)
     ticks = np.arange(0, len(ordered), 20)

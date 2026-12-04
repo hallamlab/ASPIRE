@@ -37,8 +37,8 @@ The exported correlation matrices retain ASV rows and VOC columns for tabular us
 
 VOC abundance plots are different from correlation plots:
 
-- `asv_voc_clustermap*` shows ASV-VOC correlation values and respects `correlation_direction`.
-- `sample_voc_clustermap*` shows per-sample VOC abundance z-scores, not correlations. Blue indicates lower-than-average VOC abundance for that VOC, white is near the VOC mean, and orange indicates higher-than-average abundance.
+- `asv_voc_clustermap*` shows ASV–VOC correlations. With `correlation_direction: both`, −1 is light, zero is mid-gray and +1 is dark. In positive-only and negative-only plots, zero is light and stronger correlations in the selected direction are darker.
+- `sample_voc_clustermap*` shows per-sample VOC abundance z-scores. Light cells are below that VOC’s mean, mid-gray is at the mean and dark cells are above it.
 - `patient_case_voc_barplots*` displays per-VOC patient z-scores so VOCs are visually comparable on one axis; statistical tests are still run on original patient-level VOC values.
 
 
