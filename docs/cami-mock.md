@@ -21,7 +21,15 @@ If you already cloned ASPIRE here, update your checkout instead.
 
 ```bash
 cd ~/aspire-vignette/ASPIRE
+git switch main
 git pull --ff-only origin main
+```
+
+The figures on this page come from the clean ASPIRE V1 run completed on December 4, 2026. To run the same code as the figure archive, select its recorded revision before configuring the workflow.
+
+```bash
+cd ~/aspire-vignette/ASPIRE
+git checkout --detach 163c5e3dd247b10226f52f94b3dab0035aa06bf0
 ```
 
 Record the revision used for your run.
@@ -85,7 +93,7 @@ cd ~/aspire-vignette/ASPIRE
 
 The configurator writes machine-local paths and selects the CAMI clinical profile. Review the generated YAML for primer trimming, biological and technical control definitions, patient column and VOC table. Its current large-study power settings use 1,000 simulations and 999 permutations. To resume, repeat the launcher with the same YAML and retain the results directory and its hidden runtime cache.
 
-Open `~/aspire-vignette/results/summary/report/ASPIRE_run_report.html`. Use the module links to move between figures, source tables and execution logs. For a remote run, see [report viewing](outputs.md#view-reports-on-a-remote-server). The report screenshots below come from the completed run in `aspire-vignette.tar.gz`. Its `aspire-revision.txt` records revision `b2ee099`.
+Open `~/aspire-vignette/results/summary/report/ASPIRE_run_report.html`. Use the module links to move between figures, source tables and execution logs. For a remote run, see [report viewing](outputs.md#view-reports-on-a-remote-server). The three screenshots below show this clean run’s HTML report. To open the same report without rerunning the workflow, extract `aspire-v1-vignette-results-163c5e3.tar.gz` and open `results/summary/report/ASPIRE_run_report.html` inside the extracted directory.
 
 ### Read the HTML report
 
@@ -95,15 +103,17 @@ Start with **Data Accounting Summary**. The 125 samples tile counts analyzed lib
 
 The first figure in the report is the all-library Data-loss Sankey, shown at full size in the read-flow walkthrough below. The next row shows read depth by site, ASV overlap and the collector’s curve. Read the swarmplot vertically for depth differences among libraries. Use the UpSet bars for shared and site-specific features, then follow the collector’s curves to see how quickly each site reaches its observed richness.
 
-[![Archived report showing the read-depth swarmplot, ASV overlap UpSet and collector’s curve](assets/vignette/report-plots.png)](assets/vignette/report-plots.png)
+[![Clean run report showing the read-depth swarmplot, ASV overlap UpSet and collector’s curve](assets/vignette/report-plots.png)](assets/vignette/report-plots.png)
 
-![Module cards with table and plot file counts in the archived HTML output inventory](assets/vignette/report-inventory.png)
+![Output inventory chart and module cards with table and plot counts in the clean run report](assets/vignette/report-inventory.png)
 
 Scroll to **Output Inventory**. In the Diversity card, **Plots** opens the published figures and **Tables** opens the numerical results. File counts include multiple export formats. Use the same pair of links in Taxonomy, Network Analysis and VOC Correlation to explore those results. The inventory lists the files ASPIRE published under `results/modules/`. The commands below create additional study figures in `study-figures/`.
 
 ## Make the study figures from your run
 
-The native module plots below come from the archived run. Figure descriptions appear in the walkthrough, and the standalone SVGs use consistent label sizes. The additional study panels, including the gallery scripts’ restyled network and ISA copies, and the worked numerical examples were prepared from an earlier CAMI Cutadapt benchmark. For example, the archived sample-level VOC heatmap labels ASV157 as *Delftia*, whereas the earlier benchmark assigned that number to *Treponema*. Use the tables from your own run when following an individual ASV.
+Every figure on this page comes from the same results archive. Open `study-figures/` for the gallery SVGs, including the dimethyl sulfide scatterplot and its TSV. The Sankey, Shannon, network degree and sample-level VOC clustermap links use the original SVGs in `results/modules/`. The {download}`figure index <../examples/benchmarks/aspire-cami-mock/vignette-figure-index.tsv>` gives the exact archive path for each figure and the HTML report used for the screenshots. The archive also includes this index in `reproduction/`.
+
+To generate the gallery from your own run, use the commands below. The archive records the plotting and workflow package versions in `reproduction/software-packages.tsv`.
 
 After validation, create the plotting environment once. When Mamba asks whether to proceed, enter `y`.
 
@@ -134,9 +144,9 @@ head -n 3 ASV_target.feature_qc.tsv
 
 Read a row in `ASV_target.feature_qc.tsv` before opening a community plot. ASV10 occurred in 56 of 125 eligible libraries (44.8%), reached 18.32% relative abundance in its most abundant library, and passed both filters. Its maximum abundance describes one library; its prevalence describes the cohort.
 
-[![Archived all-library read-flow Sankey, including skin controls and blanks](assets/vignette/mock-read-flow.svg)](assets/vignette/mock-read-flow.svg)
+[![All-library read-flow Sankey, including skin controls and blanks](assets/vignette/mock-read-flow.svg)](assets/vignette/mock-read-flow.svg)
 
-Start at **Input pairs**. Ribbon widths represent counts in read pairs or merged-read equivalents. The four groups contribute 8,802,765 pairs in total, including 2,504,212 from skin and 39,033 from extraction blanks. Follow the ribbons to **Eligible biological cohort**, where only airway and oral libraries continue. The rightmost biological total is 4,074,475. For interactive values, open `results/modules/sankey/plots/data_loss_sankey_raw.label.html`, the file embedded in the archived report. Next, inspect the [read-depth plot by control class](assets/vignette/read_depth_by_class.svg). It helps explain why the four extraction blanks can contribute control evidence even though biological libraries must pass a depth threshold.
+Start at **Input pairs**. Ribbon widths represent counts in read pairs or merged-read equivalents. The four groups contribute 8,802,765 pairs in total, including 2,504,212 from skin and 39,033 from extraction blanks. Follow the ribbons to **Eligible biological cohort**, where only airway and oral libraries continue. The rightmost biological total is 4,074,475. For interactive values, open `results/modules/sankey/plots/data_loss_sankey_raw.label.html`, the file embedded in the run report. Next, inspect the [read-depth plot by control class](assets/vignette/read_depth_by_class.svg). It helps explain why the four extraction blanks can contribute control evidence even though biological libraries must pass a depth threshold.
 
 **Exclusive intersections**
 
@@ -168,7 +178,7 @@ Start with Shannon diversity within libraries. Read the case and control distrib
 
 ![Shannon boxplots across case and site groups alongside a Bray–Curtis UMAP of individual libraries](assets/vignette/community.svg)
 
-Green represents airways and purple represents oral libraries in both panels. On the left, hatched boxes identify cases. The center line marks median Shannon diversity and the box spans the middle half of libraries. On the right, each point is a library, circles are airway samples and triangles are oral samples. Nearby points have similar profiles in this embedding. Locate a point by its coordinates in `modules/diversity/tables/umap_coordinates_bray.tsv`, then follow its `Participant_ID` across sites. Use the PERMANOVA table below for the patient-level test. In the archived Shannon figure, airways are on the left and oral libraries are on the right. [Shannon plot](assets/vignette/alpha_faceted_Shannon_Case.svg)
+Green represents airways and purple represents oral libraries in both panels. On the left, hatched boxes identify cases. The center line marks median Shannon diversity and the box spans the middle half of libraries. On the right, each point is a library, circles are airway samples and triangles are oral samples. Nearby points have similar profiles in this embedding. Locate a point by its coordinates in `modules/diversity/tables/umap_coordinates_bray.tsv`, then follow its `Participant_ID` across sites. Use the PERMANOVA table below for the patient-level test. In the native Shannon figure, airways are on the left and oral libraries are on the right. [Shannon plot](assets/vignette/alpha_faceted_Shannon_Case.svg)
 
 ```bash
 cd ~/aspire-vignette/results/modules/diversity/tables/patient_aware
@@ -194,9 +204,9 @@ Read across each row before comparing p-values. The paired contrast tests differ
 
 The paired test detects a small community-composition difference despite similar Shannon medians (2.29 and 2.27). Read `permanova_q` for the adjusted composition test and `alpha_q` for the adjusted within-library diversity test.
 
-How much power does this mock have at its actual size? The archived power curve below extends to 25 cancer patients per site. The run excludes contralateral airway libraries from the case–control comparison. Its separate paired-site grid extends to 50 participants.
+How much power does this mock have at its actual size? The power curve below extends to 25 cancer patients per site. The run excludes contralateral airway libraries from the case–control comparison. Its separate paired-site grid extends to 50 participants.
 
-A separate focused rerun on the earlier benchmark count table used 25 cases and 25 controls per site, 1,000 patient bootstrap simulations, 999 permutations per PERMANOVA test, seed 42 and α = 0.05. “Observed” resamples patients within their original groups. The null scenario pools patients before assigning group labels. Values below are the fraction of simulations rejecting the null.
+At the full cohort size, the power analysis used 25 cases and 25 controls per site, 1,000 patient bootstrap simulations, 999 permutations per PERMANOVA test, seed 42 and α = 0.05. The eight values below are in `reproduction/power-at-cohort-size.tsv`. “Observed” resamples patients within their original groups. The null scenario pools patients before assigning group labels. Values below are the fraction of simulations rejecting the null.
 
 | Site | Bray–Curtis, observed | Bray–Curtis, null | Shannon, observed | Shannon, null |
 | --- | ---: | ---: | ---: | ---: |
@@ -214,7 +224,7 @@ Even at the actual cohort size, the overall disease contrasts fall short of 80% 
 [![Mock case-control power curves](assets/vignette/power_curves_cancer_vs_control_simple.svg)](assets/vignette/power_curves_cancer_vs_control_simple.svg)
 
 
-Use the contrast table above to recover the patient denominator for each distance comparison. On the power plot, follow Observed and True_Null to 25 cancer patients on the horizontal axis. Read the upper panels for Bray–Curtis and the lower panels for Shannon. Airways are on the left and oral libraries are on the right. The red dotted line marks α = 0.05 and the dashed gray line marks 80% power.
+Use the contrast table above to recover the patient denominator for each distance comparison. On the power plot, follow Observed and True_Null to 25 cancer patients on the horizontal axis. Read the upper panels for Bray–Curtis and the lower panels for Shannon. Airways are on the left and oral libraries are on the right. The dotted line marks α = 0.05 and the dashed gray line marks 80% power.
 
 ## Trace taxonomic abundance across patients
 
@@ -304,7 +314,7 @@ cat network_topology_summary.tsv
 
 ![Published degree plot of the thresholded microbial network](assets/vignette/network-degree.svg)
 
-Each node is an ASV. Read the **Node Degree** legend on the right from top to bottom. Each circle shows the size for the value beside it. Larger nodes have more neighbors, and thicker edges have larger absolute weights. Use the degree plot to locate highly connected ASVs. Use `spieceasi_node_features.csv` for an exact value: ASV10 has 13 neighbors in the thresholded graph. In the edge list, ASV10 connects to ASV125 with weight 0.0341. Looking both up in `spieceasi_modules_all.tsv` places ASV10 in M1 and ASV125 in M9. An edge can cross a module boundary.
+Each node is an ASV. Read the **Node Degree** legend on the right from top to bottom. Each circle shows the size for the value beside it. Larger nodes have more neighbors, and thicker edges have larger absolute weights. Use the degree plot to locate highly connected ASVs. Use `spieceasi_node_features.csv` for an exact value: ASV10 has 13 neighbors in the thresholded graph. In the edge list, ASV10 connects to ASV125 with weight 0.0338. Looking both up in `spieceasi_modules_all.tsv` places ASV10 in M1 and ASV125 in M10. An edge can cross a module boundary.
 
 ### Interpret the network color panels
 
@@ -317,7 +327,7 @@ Each node is an ASV. Read the **Node Degree** legend on the right from top to bo
 [![B · Case-status ISA](assets/vignette/network_Case_ISA.svg)](assets/vignette/network_Case_ISA.svg)
 
 
-**Which groups do connected ASVs indicate?** A uses green for airway indicators and purple for oral indicators. In B, orange marks Cancer indicators, medium gray marks Non-Cancer indicators and pale gray marks background nodes. Node size encodes indicator strength. Follow ASV10 from the oral indicator table into A; use the labeled SVG in the run’s plots directory to locate it. For gray nodes in B, consult the case summary to distinguish an assigned control indicator from a background node.
+**Which groups do connected ASVs indicate?** A uses green for airway indicators and purple for oral indicators. In B, dark gray marks Cancer indicators, medium gray marks Non-Cancer indicators and pale gray marks background nodes. Node size encodes indicator strength. Follow ASV10 from the oral indicator table into A; use the labeled SVG in the run’s plots directory to locate it. For gray nodes in B, consult the case summary to distinguish an assigned control indicator from a background node.
 
 **C · Phylum and indicator strength**
 
@@ -339,7 +349,7 @@ Each node is an ASV. Read the **Node Degree** legend on the right from top to bo
 [![F · Betweenness class and degree](assets/vignette/network_betweenness_POS_ALL.svg)](assets/vignette/network_betweenness_POS_ALL.svg)
 
 
-**How typical or structurally central is the ASV?** Compare E with D: a node prominent by mean but small by median warrants inspecting the distribution of its counts across libraries. In F, shading marks normalized betweenness at or above versus below 0.05; size gives degree. In `spieceasi_node_features.csv`, ASV10 has degree 13 and normalized betweenness 0.0435, placing it below that threshold.
+**How typical or structurally central is the ASV?** Compare E with D: a node prominent by mean but small by median warrants inspecting the distribution of its counts across libraries. In F, shading marks normalized betweenness at or above versus below 0.05; size gives degree. In `spieceasi_node_features.csv`, ASV10 has degree 13 and normalized betweenness 0.0430, placing it below that threshold.
 
 **G · ISA-associated modules, POS_ALL**
 
@@ -350,13 +360,13 @@ Each node is an ASV. Read the **Node Degree** legend on the right from top to bo
 [![H · ISA-associated modules, POS_SUB](assets/vignette/network_modules_POS_SUB.svg)](assets/vignette/network_modules_POS_SUB.svg)
 
 
-**Which modules carry an indicator association?** In G and H, match each node color to a module ID in that panel’s legend. Pale gray marks the background and degree determines node size. Use the module IDs in the assignment tables for exact membership. In this mock, both graph summaries report 167 nodes, 1,192 edges and 21 modules. Each archived legend lists ten highlighted modules. For example, M8 appears in the POS_ALL legend and M6 appears in POS_SUB. Look up membership in `spieceasi_modules_all.tsv` for G and `spieceasi_modules_sub.tsv` for H. The report also supplies grayscale degree and abundance views and labeled variants for locating individual ASVs.
+**Which modules carry an indicator association?** In G and H, match each node shade to a module ID in that panel’s legend. Pale gray marks the background and degree determines node size. Use the module IDs in the assignment tables for exact membership. Both graphs have 167 nodes and 1,191 edges. The full graph (G) yielded 21 consensus modules and the thresholded graph (H) yielded 22. Each legend lists ten highlighted modules. For example, M8 appears in the POS_ALL legend and M6 appears in POS_SUB. Look up membership in `spieceasi_modules_all.tsv` for G and `spieceasi_modules_sub.tsv` for H. The report also supplies grayscale degree and abundance views and labeled variants for locating individual ASVs.
 
 ![Numbers of ASVs in the 21 inferred network modules](assets/vignette/network-modules.svg)
 
 Each bar counts the rows for one module label in `spieceasi_modules_all.tsv`. Compare the sum of the bars (167 nodes) with `n_nodes` in the all-graph row of `spieceasi_module_summary.tsv`. This is the network subset of the 185 retained ASVs.
 
-Select an edge, locate both ASVs in the module table, and inspect their positions in the network plot or open `spieceasi_network_pos_thr.graphml` in a graph viewer. The saved network had 1,192 edges and a largest module of 42 ASVs. Four inferred edges connected members of the same planted module. A shared module indicates a statistical pattern in these simulated abundances. Direct microbial interaction would require separate evidence.
+Select an edge, locate both ASVs in the module table, and inspect their positions in the network plot or open `spieceasi_network_pos_thr.graphml` in a graph viewer. The saved network had 1,191 edges and a largest module of 42 ASVs. Four inferred edges connected members of the same planted module. A shared module indicates a statistical pattern in these simulated abundances. Direct microbial interaction would require separate evidence.
 
 ### Compare airway sides and oral case status
 
@@ -377,7 +387,7 @@ The figure command converts final counts to library proportions and keeps the ai
 
 In `~/aspire-vignette/study-figures`, inspect `indicator-contrast-cohorts.tsv` for the sample and patient IDs, and `tumor-side-vs-healthy-indicators.tsv`, `contralateral-vs-healthy-indicators.tsv`, `tumor-side-vs-contralateral-indicators.tsv`, or `oral-case-indicators.tsv` for the ASV-level results. The supplementary figure command produces these tests independently of the pipeline validator.
 
-Cross-check the validator’s `indicator_analysis`, `voc_correlation`, `network_analysis` and `manifest_integrity` lines. The saved run passed all 31 checks, including primer accounting and output hashes. The {download}`Cutadapt validation log <../examples/benchmarks/aspire-cami-mock/cutadapt-validation.txt>` records the recovery checks. The earlier fixed-clipping benchmark retained 221 ASVs and has its own {download}`provenance record <../examples/benchmarks/aspire-cami-mock/provenance.json>`. Genome linkage requires separate genome inputs and is outside this amplicon dataset.
+Cross-check the validator’s `indicator_analysis`, `voc_correlation`, `network_analysis` and `manifest_integrity` lines. The saved run passed all 31 checks, including primer accounting and output hashes. The {download}`clean-run validation log <../examples/benchmarks/aspire-cami-mock/clean-run-validation.txt>` records the recovery checks. It is also in the results archive as `reproduction/mock-validation.txt`. Genome linkage requires separate genome inputs and is outside this amplicon dataset.
 
 ## Pair an indicator ASV with a VOC across patients
 
@@ -385,11 +395,11 @@ Cross-check the validator’s `indicator_analysis`, `voc_correlation`, `network_
 
 ![Mean ASV32 relative abundance versus dimethyl sulfide, one point per synthetic patient](assets/vignette/patient-isa-dimethyl-sulfide.svg)
 
-1. **Establish the indicator.** In the benchmark’s `modules/indicator_analysis/tables/Type_Group_indicator_species_summary.tsv`, ASV32 (*Neisseria*) has an airway-only assignment, indicator statistic 0.877 and adjusted p = 0.00127.
+1. **Establish the indicator.** In `modules/indicator_analysis/tables/Type_Group_indicator_species_summary.tsv`, ASV32 (*Neisseria*) has an airway-only assignment, indicator statistic 0.877 and adjusted p = 0.00127.
 2. **Read the patient points.** ASPIRE matches sequencing and chemistry by library ID and averages each across that patient’s matched libraries. Each point represents one of the 50 patients. ASV32 occurred in 43, so seven points lie at zero abundance. Patients with higher mean ASV32 relative abundance tended to have higher mean DMS (Spearman ρ = 0.610, q = 0.0104). Identifying a biological source of DMS would require independent evidence.
-3. **Check sensitivity and selection.** The centered log-ratio (CLR) estimate was also positive (ρ = 0.496, q = 0.00973). The figure script selects the largest positive relative-abundance ρ for DMS among airway indicators supported under both normalizations. The benchmark included 125 libraries from 50 patients, 167 candidate ASVs and six compounds. ASPIRE adjusts all 1,002 tested pairs together within each normalization.
+3. **Check sensitivity and selection.** The centered log-ratio (CLR) estimate was also positive (ρ = 0.496, q = 0.00973). The figure script selects the largest positive relative-abundance ρ for DMS among airway indicators supported under both normalizations. This run included 125 libraries from 50 patients, 167 candidate ASVs and six compounds. ASPIRE adjusts all 1,002 tested pairs together within each normalization.
 
-Display the table saved alongside your scatterplot. ASV identifiers can change between runs. A header with no data row means no pair met the selection criteria. {download}`Download the benchmark DMS result <assets/vignette/patient-isa-dimethyl-sulfide.tsv>`.
+Display the table saved alongside your scatterplot. ASV identifiers can change between runs. A header with no data row means no pair met the selection criteria. {download}`Download the clean-run DMS result <assets/vignette/patient-isa-dimethyl-sulfide.tsv>`.
 
 ```bash
 cd ~/aspire-vignette/study-figures

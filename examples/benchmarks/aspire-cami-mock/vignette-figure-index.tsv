@@ -1,0 +1,40 @@
+tutorial_asset	fresh_run_path	source
+Bray_Boxplot_sample_type_within_patient.svg	study-figures/Bray_Boxplot_sample_type_within_patient.svg	vignette gallery
+Combined_ISA_plot.svg	study-figures/Combined_ISA_plot.svg	vignette gallery
+Combined_ISA_plot_Phylum.svg	study-figures/Combined_ISA_plot_Phylum.svg	vignette gallery
+Distance_contrasts_ABC.svg	study-figures/Distance_contrasts_ABC.svg	vignette gallery
+alpha_faceted_Shannon_Case.svg	results/modules/diversity/plots/alpha_faceted_Shannon_Case.svg	native analysis output
+asv_voc_clustermap.svg	results/modules/voc_correlation/plots/asv_voc_clustermap.svg	native analysis output
+case-isa-single-group.svg	study-figures/case-isa-single-group.svg	vignette gallery
+case_ISA_plot.svg	study-figures/case_ISA_plot.svg	vignette gallery
+collector.svg	study-figures/collector.svg	vignette gallery
+community.svg	study-figures/community.svg	vignette gallery
+family-abundance.svg	study-figures/family-abundance.svg	vignette gallery
+family-patient-heatmap.svg	study-figures/family-patient-heatmap.svg	vignette gallery
+final_micro_upset.svg	study-figures/final_micro_upset.svg	vignette gallery
+indicator-partitions.svg	study-figures/indicator-partitions.svg	vignette gallery
+mock-read-flow.svg	results/modules/sankey/plots/data_loss_sankey_raw.label.svg	native analysis output
+network-degree.svg	results/modules/network_analysis/plots/network_degree_POS_SUB.svg	native analysis output
+network-modules.svg	study-figures/network-modules.svg	vignette gallery
+network_Case_ISA.svg	study-figures/network_Case_ISA.svg	vignette gallery
+network_Type_Group_ISA.svg	study-figures/network_Type_Group_ISA.svg	vignette gallery
+network_betweenness_POS_ALL.svg	study-figures/network_betweenness_POS_ALL.svg	vignette gallery
+network_modules_POS_ALL.svg	study-figures/network_modules_POS_ALL.svg	vignette gallery
+network_modules_POS_SUB.svg	study-figures/network_modules_POS_SUB.svg	vignette gallery
+network_phylum_ABUND_MEAN.svg	study-figures/network_phylum_ABUND_MEAN.svg	vignette gallery
+network_phylum_ABUND_MEDIAN.svg	study-figures/network_phylum_ABUND_MEDIAN.svg	vignette gallery
+network_phylum_ISA.svg	study-figures/network_phylum_ISA.svg	vignette gallery
+patient-isa-dimethyl-sulfide.svg	study-figures/patient-isa-dimethyl-sulfide.svg	vignette gallery
+patient-isa-dimethyl-sulfide.tsv	study-figures/patient-isa-dimethyl-sulfide.tsv	vignette gallery
+patient-voc.svg	study-figures/patient-voc.svg	vignette gallery
+phylum-composition.svg	study-figures/phylum-composition.svg	vignette gallery
+phylum-patient-heatmap.svg	study-figures/phylum-patient-heatmap.svg	vignette gallery
+power_curves_cancer_vs_control_simple.svg	study-figures/power_curves_cancer_vs_control_simple.svg	vignette gallery
+read_depth_by_class.svg	study-figures/read_depth_by_class.svg	vignette gallery
+report-accounting.png	results/summary/report/ASPIRE_run_report.html	live report corresponding to tutorial screenshot
+report-inventory.png	results/summary/report/ASPIRE_run_report.html	live report corresponding to tutorial screenshot
+report-plots.png	results/summary/report/ASPIRE_run_report.html	live report corresponding to tutorial screenshot
+site-case-networks.svg	study-figures/site-case-networks.svg	vignette gallery
+site-overlap.svg	study-figures/site-overlap.svg	vignette gallery
+type_group_ISA_plot.svg	study-figures/type_group_ISA_plot.svg	vignette gallery
+type_group_ISA_plot_Phylum.svg	study-figures/type_group_ISA_plot_Phylum.svg	vignette gallery

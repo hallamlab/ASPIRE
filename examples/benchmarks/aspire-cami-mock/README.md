@@ -16,4 +16,4 @@ The provenance hashes identify those exact inputs and outputs independently of
 how a local directory is named. For the compact installation fixture, use
 `examples/run_quickstart.sh`.
 
-The [Cutadapt validation log](cutadapt-validation.txt) records the later run on the same dataset. It passed 31 checks and retained 185 ASVs. The vignette uses this run for its figures and worked results.
+The [Cutadapt validation log](cutadapt-validation.txt) records the later run on the same dataset. It passed 31 checks and retained 185 ASVs. The current vignette uses the clean December 4 run of ASPIRE V1 at revision `163c5e3`. Its [figure index](vignette-figure-index.tsv) maps the figures and screenshots to the results archive. Its [validation log](clean-run-validation.txt) records the 31 checks with the local results path shortened to `results/`.
