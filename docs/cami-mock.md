@@ -41,14 +41,16 @@ git rev-parse HEAD > ../aspire-revision.txt
 
 ## Obtain the study
 
-Zenodo deposition is pending. The prepared archive is approximately 2.4 GiB (SHA-256 `a3c87a6ec68113605742cf44de9bc70ea328edd07c05d1dbf321bab56eeef3dc`). Download or copy both `aspire-cami-mock-v1.tar.gz` and `aspire-cami-mock-v1.tar.gz.sha256` to `~/aspire-vignette`. Check the downloaded files before extracting them.
+The **ASPIRE Mock Dataset** on Zenodo includes the study inputs, the source code for revision `163c5e3`, and the completed run’s results and figures. [Zenodo record and downloads (DOI 10.5281/zenodo.24837715)](https://doi.org/10.5281/zenodo.24837715)
+
+To run the study yourself, download the input archive `aspire-cami-mock-v1.tar.gz` (2.50 GB) and its checksum file `aspire-cami-mock-v1.tar.gz.sha256` into `~/aspire-vignette`. Check the download before extracting it.
 
 ```bash
 cd ~/aspire-vignette
 sha256sum -c aspire-cami-mock-v1.tar.gz.sha256
 ```
 
-When the checksum prints **OK**, extract the study.
+The expected SHA-256 is `a3c87a6ec68113605742cf44de9bc70ea328edd07c05d1dbf321bab56eeef3dc`. When the checksum prints **OK**, extract the study.
 
 ```bash
 cd ~/aspire-vignette
@@ -93,7 +95,7 @@ cd ~/aspire-vignette/ASPIRE
 
 The configurator writes machine-local paths and selects the CAMI clinical profile. Review the generated YAML for primer trimming, biological and technical control definitions, patient column and VOC table. Its current large-study power settings use 1,000 simulations and 999 permutations. To resume, repeat the launcher with the same YAML and retain the results directory and its hidden runtime cache.
 
-Open `~/aspire-vignette/results/summary/report/ASPIRE_run_report.html`. Use the module links to move between figures, source tables and execution logs. For a remote run, see [report viewing](outputs.md#view-reports-on-a-remote-server). The three screenshots below show this clean run’s HTML report. To open the same report without rerunning the workflow, extract `aspire-v1-vignette-results-163c5e3.tar.gz` and open `results/summary/report/ASPIRE_run_report.html` inside the extracted directory.
+Open `~/aspire-vignette/results/summary/report/ASPIRE_run_report.html`. Use the module links to move between figures, source tables and execution logs. For a remote run, see [report viewing](outputs.md#view-reports-on-a-remote-server). The three screenshots below show the clean run’s HTML report. To explore that report without running ASPIRE, download `aspire-v1-vignette-results-163c5e3.tar.gz` (5.63 GB), extract it in a separate directory and open `results/summary/report/ASPIRE_run_report.html` there. [Download the archived results on Zenodo](https://doi.org/10.5281/zenodo.24837715)
 
 ### Read the HTML report
 
